@@ -46,9 +46,4 @@ public static class Depo4AndroidBuildSetup
             EditorUtility.DisplayDialog("Depo4", "AAB build failed. Check the Unity Console for details.", "OK");
     }
 
-    private static Android最低SdkVersion Android最低SdkVersion()
-    {
-        return Android最低SdkVersion.AndroidApiLevel26;
-    }
-}
 #endif
