@@ -8,7 +8,7 @@ This checklist is part of the repository so the project can be completed without
 - [x] Main scene and scene build-list entry
 - [x] Runtime gameplay script
 - [x] Android AAB build helper
-- [x] Android package ID configured in build scripts: com.neonsprint.3d
+- [x] Android package ID configured in build scripts: com.neonsprint.threed
 - [x] Android target settings in build helper: ARM64, IL2CPP, minimum API 26
 - [x] Build/validation instructions
 - [x] Build scripts increment Android versionCode and Unity bundleVersion before each build
@@ -19,7 +19,7 @@ This checklist is part of the repository so the project can be completed without
 - [ ] Android SDK & NDK Tools module
 - [ ] OpenJDK module
 - [ ] Unity license activated
-- [ ] Confirm Google Play Console's existing app ID is exactly com.neonsprint.3d
+- [ ] Confirm Google Play Console's existing app ID is exactly com.neonsprint.threed
 - [ ] Private upload keystore configured in Player Settings or Unity Build Automation
 - [ ] Keystore password and alias stored privately, never in GitHub
 
