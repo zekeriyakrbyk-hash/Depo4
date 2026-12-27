@@ -11,6 +11,8 @@ public sealed class Depo4Game : MonoBehaviour
         public int lane;
         public bool boss;
         public bool box;
+        public bool obstacle;
+        public bool multiplier;
         public float speed;
         public float hitTimer;
     }
@@ -163,7 +165,7 @@ public sealed class Depo4Game : MonoBehaviour
             SpawnZombie(Random.Range(-1, 2));
             zombiesSpawned++;
             spawnTimer = Mathf.Max(0.42f, 1.35f - wave * 0.08f);
-            if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(0, 2) == 0 ? -1 : 1);
+            if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(0, 2) == 0 ? -1 : 1, zombiesSpawned % 8 == 0);
             if (zombiesSpawned % 5 == 0) SpawnObstacle(Random.Range(-1, 2));
         }
         if (zombiesDefeated >= count && targets.Find(t => !t.boss && !t.box) == null)
@@ -183,14 +185,14 @@ public sealed class Depo4Game : MonoBehaviour
         targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 2.6f + wave * 0.12f });
     }
 
-    private void SpawnSupplyBox(int lane)
+    private void SpawnSupplyBox(int lane, bool doubleBonus)
     {
         GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        b.name = "Blue +1 soldier crate";
+        b.name = doubleBonus ? "Blue 2x soldier crate" : "Blue +1 soldier crate";
         b.transform.position = new Vector3(lane * LaneWidth, 0.7f, 25f);
         b.transform.localScale = new Vector3(1.05f, 1.05f, 1.05f);
         b.GetComponent<Renderer>().material = boxMat;
-        targets.Add(new Target { go = b, hp = 5, lane = lane, speed = 2.8f, box = true });
+        targets.Add(new Target { go = b, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
     }
 
     private void SpawnObstacle(int lane)
@@ -200,7 +202,7 @@ public sealed class Depo4Game : MonoBehaviour
         o.transform.position = new Vector3(lane * LaneWidth, 0.65f, 27f);
         o.transform.localScale = new Vector3(1.8f, 1.3f, 1.1f);
         o.GetComponent<Renderer>().material = obstacleMat;
-        targets.Add(new Target { go = o, hp = 999999, lane = lane, speed = 3.1f });
+        targets.Add(new Target { go = o, hp = 999999, lane = lane, speed = 3.1f, obstacle = true });
     }
 
     private void BeginBoss()
@@ -272,7 +274,8 @@ public sealed class Depo4Game : MonoBehaviour
             t.go.transform.position += Vector3.back * t.speed * Time.deltaTime;
             if (t.go.transform.position.z <= 1.1f)
             {
-                if (!t.box && t.hp < 999999) LoseSoldier();
+                if (t.obstacle) LoseSoldier();
+                else if (!t.box && t.hp < 999999) { LoseSoldier(); zombiesDefeated++; }
                 Destroy(t.go); targets.RemoveAt(i);
             }
         }
@@ -309,7 +312,7 @@ public sealed class Depo4Game : MonoBehaviour
         if (target.boss) bossHp = target.hp;
         if (target.hp <= 0)
         {
-            if (target.box) soldierCount += 1;
+            if (target.box) soldierCount = target.multiplier ? Mathf.Max(2, soldierCount * 2) : soldierCount + 1;
             else if (target.boss) { wave++; status = "YARATIK YENİLDİ"; }
             else zombiesDefeated++;
             targets.Remove(target);
