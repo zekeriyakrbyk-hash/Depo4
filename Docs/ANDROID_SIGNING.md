@@ -18,7 +18,7 @@ Unity creates and maintains ProjectSettings/ProjectSettings.asset when the proje
 
 ## Current repository status
 - App name: Subway Dash 3D
-- Package ID configured by build scripts: com.neonsprint.3d
+- Package ID configured by build scripts: com.neonsprint.threed
 - Keystore file: not stored in this repository
 - Signing credentials: not configured or verified in this repository
 - ProjectSettings/ProjectSettings.asset: not yet generated/committed
