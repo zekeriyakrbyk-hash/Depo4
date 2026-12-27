@@ -51,7 +51,7 @@ public static class Depo4AndroidBuildSetup
     private static void IncrementReleaseVersions()
     {
         int currentCode = PlayerSettings.Android.bundleVersionCode;
-        int nextCode = currentCode < 1 ? 1 : checked(currentCode + 1);
+        int nextCode = currentCode < 107 ? 107 : checked(currentCode + 1);
         PlayerSettings.Android.bundleVersionCode = nextCode;
 
         string[] parts = (PlayerSettings.bundleVersion ?? string.Empty).Split('.');
