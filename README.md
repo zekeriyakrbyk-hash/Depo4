@@ -1,4 +1,4 @@
-# Depo4 — Zombie Siege
+# Zombie Defense: Last Stand
 
 Unity 3D mobile game project. Unity editor version: **6000.7.1f1**.
 
@@ -12,8 +12,8 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**.
 - Current visuals are runtime-generated primitive placeholders, not final character models or animations.
 
 ## Android target
-- Product: Depo4 Zombie Siege
-- Package ID: `com.neonsiege.depo4`
+- App name: Zombie Defense: Last Stand
+- Package ID: `com.zombiedefense.laststand`
 - Minimum Android API configured by the editor build helper: 26
 - Architecture: ARM64
 - Scripting backend: IL2CPP
