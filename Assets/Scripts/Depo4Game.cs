@@ -1,0 +1,350 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed class Depo4Game : MonoBehaviour
+{
+    private enum Phase { Horde, Boss, GameOver, Victory }
+    private sealed class Target
+    {
+        public GameObject go;
+        public int hp;
+        public int lane;
+        public bool boss;
+        public bool box;
+        public float speed;
+        public float hitTimer;
+    }
+
+    private readonly List<Target> targets = new List<Target>();
+    private readonly List<GameObject> bullets = new List<GameObject>();
+    private readonly List<GameObject> soldiers = new List<GameObject>();
+    private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat;
+    private Camera cam;
+    private Phase phase = Phase.Horde;
+    private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 3, bossMaxHp, bossHp;
+    private float spawnTimer, fireTimer, wavePause, bossAttackTimer, bossAttackLane;
+    private float roadScroll;
+    private int bossLane = 1;
+    private Vector2 dragStart;
+    private bool dragging;
+    private string status = "ZOMBİ İSTİLASI";
+    private const float LaneWidth = 3.2f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Boot()
+    {
+        if (FindObjectOfType<Depo4Game>() != null) return;
+        new GameObject("Depo4 Runtime").AddComponent<Depo4Game>();
+    }
+
+    private void Start()
+    {
+        Application.targetFrameRate = 60;
+        CreateMaterials();
+        CreateWorld();
+        RefreshSoldiers();
+        BeginWave();
+    }
+
+    private void Update()
+    {
+        if (phase == Phase.GameOver || phase == Phase.Victory) return;
+        HandleInput();
+        roadScroll += Time.deltaTime * 7f;
+        UpdateRoad();
+        UpdateTargets();
+        UpdateBullets();
+        if (phase == Phase.Horde) UpdateHorde();
+        else if (phase == Phase.Boss) UpdateBoss();
+        fireTimer -= Time.deltaTime;
+        if (fireTimer <= 0f) { FireAtTarget(); fireTimer = 0.22f; }
+    }
+
+    private void CreateMaterials()
+    {
+        roadMat = MakeMat(new Color(0.12f, 0.15f, 0.18f));
+        soldierMat = MakeMat(new Color(0.12f, 0.55f, 0.95f));
+        zombieMat = MakeMat(new Color(0.25f, 0.72f, 0.32f));
+        bossMat = MakeMat(new Color(0.42f, 0.22f, 0.62f));
+        boxMat = MakeMat(new Color(0.1f, 0.72f, 1f, 0.55f));
+        obstacleMat = MakeMat(new Color(0.95f, 0.45f, 0.12f));
+        bulletMat = MakeMat(new Color(1f, 0.85f, 0.2f));
+    }
+
+    private Material MakeMat(Color c)
+    {
+        Material m = new Material(Shader.Find("Standard"));
+        m.color = c;
+        return m;
+    }
+
+    private void CreateWorld()
+    {
+        cam = new GameObject("Main Camera").AddComponent<Camera>();
+        cam.tag = "MainCamera";
+        cam.transform.position = new Vector3(0f, 9f, -12f);
+        cam.transform.rotation = Quaternion.Euler(28f, 0f, 0f);
+        cam.fieldOfView = 58f;
+        RenderSettings.ambientLight = new Color(0.65f, 0.68f, 0.72f);
+        var light = new GameObject("Sun").AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 1.25f;
+        light.transform.rotation = Quaternion.Euler(48f, -25f, 0f);
+
+        MakeCube("Road", new Vector3(0f, -0.25f, 15f), new Vector3(10.5f, 0.5f, 45f), roadMat);
+        for (int i = -1; i <= 1; i++)
+        {
+            MakeCube("Lane marker", new Vector3(i * LaneWidth + LaneWidth / 2f, 0.015f, 15f),
+                new Vector3(0.06f, 0.025f, 45f), MakeMat(new Color(0.75f, 0.78f, 0.8f)));
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                float z = i * 7f + 3f;
+                MakeCube("City block", new Vector3(side * 7.2f, 1.5f, z),
+                    new Vector3(3f, 3f + (i % 3), 5f), MakeMat(new Color(0.22f, 0.27f, 0.34f)));
+            }
+        }
+    }
+
+    private GameObject MakeCube(string n, Vector3 p, Vector3 s, Material m)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = n; g.transform.position = p; g.transform.localScale = s;
+        g.GetComponent<Renderer>().material = m;
+        return g;
+    }
+
+    private void UpdateRoad()
+    {
+        GameObject road = GameObject.Find("Road");
+        if (road != null)
+        {
+            // Lane markings remain visible; subtle movement communicates forward motion.
+            road.transform.position = new Vector3(0f, -0.25f, 15f - (roadScroll % 7f) * 0.015f);
+        }
+    }
+
+    private void RefreshSoldiers()
+    {
+        foreach (var s in soldiers) if (s != null) Destroy(s);
+        soldiers.Clear();
+        int shown = Mathf.Min(soldierCount, 21);
+        for (int i = 0; i < shown; i++)
+        {
+            float x = ((i % 5) - 2) * 0.42f;
+            float z = -0.25f - (i / 5) * 0.42f;
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Friendly soldier";
+            body.transform.position = new Vector3(x, 0.85f, z);
+            body.transform.localScale = new Vector3(0.42f, 0.75f, 0.42f);
+            body.GetComponent<Renderer>().material = soldierMat;
+            GameObject rifle = MakeCube("Rifle", new Vector3(x + 0.28f, 1.05f, z + 0.25f),
+                new Vector3(0.12f, 0.12f, 0.62f), obstacleMat);
+            soldiers.Add(body); soldiers.Add(rifle);
+        }
+    }
+
+    private void BeginWave()
+    {
+        phase = Phase.Horde;
+        zombiesSpawned = 0; zombiesDefeated = 0;
+        spawnTimer = 0.5f;
+        status = "İSTİLA " + wave;
+    }
+
+    private void UpdateHorde()
+    {
+        spawnTimer -= Time.deltaTime;
+        int count = 8 + wave * 3;
+        if (zombiesSpawned < count && spawnTimer <= 0f)
+        {
+            SpawnZombie(Random.Range(-1, 2));
+            zombiesSpawned++;
+            spawnTimer = Mathf.Max(0.42f, 1.35f - wave * 0.08f);
+            if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(0, 2) == 0 ? -1 : 1);
+            if (zombiesSpawned % 5 == 0) SpawnObstacle(Random.Range(-1, 2));
+        }
+        if (zombiesDefeated >= count && targets.Find(t => !t.boss && !t.box) == null)
+        {
+            wavePause += Time.deltaTime;
+            if (wavePause > 1.5f) { wavePause = 0f; BeginBoss(); }
+        }
+    }
+
+    private void SpawnZombie(int lane)
+    {
+        GameObject z = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        z.name = "Zombie";
+        z.transform.position = new Vector3(lane * LaneWidth, 0.85f, 25f);
+        z.transform.localScale = new Vector3(0.75f, 0.9f, 0.75f);
+        z.GetComponent<Renderer>().material = zombieMat;
+        targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 2.6f + wave * 0.12f });
+    }
+
+    private void SpawnSupplyBox(int lane)
+    {
+        GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        b.name = "Blue +1 soldier crate";
+        b.transform.position = new Vector3(lane * LaneWidth, 0.7f, 25f);
+        b.transform.localScale = new Vector3(1.05f, 1.05f, 1.05f);
+        b.GetComponent<Renderer>().material = boxMat;
+        targets.Add(new Target { go = b, hp = 5, lane = lane, speed = 2.8f, box = true });
+    }
+
+    private void SpawnObstacle(int lane)
+    {
+        GameObject o = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        o.name = "Road obstacle";
+        o.transform.position = new Vector3(lane * LaneWidth, 0.65f, 27f);
+        o.transform.localScale = new Vector3(1.8f, 1.3f, 1.1f);
+        o.GetComponent<Renderer>().material = obstacleMat;
+        targets.Add(new Target { go = o, hp = 999999, lane = lane, speed = 3.1f });
+    }
+
+    private void BeginBoss()
+    {
+        phase = Phase.Boss;
+        bossMaxHp = wave * 1000;
+        bossHp = bossMaxHp;
+        bossLane = 1;
+        bossAttackTimer = 2f;
+        GameObject b = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        b.name = "Giant boss";
+        b.transform.position = new Vector3(0f, 1.8f, 25f);
+        b.transform.localScale = new Vector3(3.2f, 2.2f, 2.7f);
+        b.GetComponent<Renderer>().material = bossMat;
+        targets.Add(new Target { go = b, hp = bossHp, lane = 0, speed = 1.35f, boss = true });
+        status = "DEV YARATIK";
+    }
+
+    private void UpdateBoss()
+    {
+        bossAttackTimer -= Time.deltaTime;
+        Target boss = targets.Find(t => t.boss);
+        if (boss == null) return;
+        if (bossAttackTimer <= 0f)
+        {
+            bossAttackLane = Random.Range(-1, 2);
+            bossAttackTimer = 2.3f;
+            status = "SALDIRI! ŞERİT DEĞİŞTİR";
+        }
+        boss.go.transform.position = Vector3.MoveTowards(boss.go.transform.position,
+            new Vector3(bossAttackLane * LaneWidth, 1.8f, 13f), Time.deltaTime * 1.1f);
+        if (Mathf.Abs(boss.go.transform.position.z - 1.5f) < 0.45f &&
+            Mathf.Abs(boss.go.transform.position.x - bossLane * LaneWidth) < 1.2f)
+        {
+            LoseSoldier();
+            boss.go.transform.position = new Vector3(0f, 1.8f, 25f);
+        }
+    }
+
+    private void HandleInput()
+    {
+        if (phase != Phase.Boss) return;
+        if (Input.GetMouseButtonDown(0)) { dragging = true; dragStart = Input.mousePosition; }
+        if (Input.GetMouseButton(0) && dragging)
+        {
+            float dx = Input.mousePosition.x - dragStart.x;
+            if (Mathf.Abs(dx) > 35f)
+            {
+                bossLane = Mathf.Clamp(bossLane + (dx > 0 ? 1 : -1), -1, 1);
+                dragStart = Input.mousePosition;
+            }
+        }
+        if (Input.GetMouseButtonUp(0)) dragging = false;
+        if (Input.touchCount > 0)
+        {
+            Touch t = Input.GetTouch(0);
+            if (t.phase == TouchPhase.Moved)
+                bossLane = Mathf.Clamp(bossLane + (t.deltaPosition.x > 0 ? 1 : -1), -1, 1);
+        }
+    }
+
+    private void UpdateTargets()
+    {
+        for (int i = targets.Count - 1; i >= 0; i--)
+        {
+            Target t = targets[i];
+            if (t.go == null) { targets.RemoveAt(i); continue; }
+            if (t.boss) continue;
+            t.go.transform.position += Vector3.back * t.speed * Time.deltaTime;
+            if (t.go.transform.position.z <= 1.1f)
+            {
+                if (!t.box && t.hp < 999999) LoseSoldier();
+                Destroy(t.go); targets.RemoveAt(i);
+            }
+        }
+    }
+
+    private void FireAtTarget()
+    {
+        Target target = null;
+        float best = 999f;
+        foreach (Target t in targets)
+        {
+            if (t.go == null || t.hp >= 999999) continue;
+            float d = t.go.transform.position.z;
+            if (d > 0f && d < best) { best = d; target = t; }
+        }
+        if (target == null) return;
+        GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        bullet.name = "Player bullet";
+        bullet.transform.position = new Vector3(target.go.transform.position.x, 1.1f, -0.1f);
+        bullet.transform.localScale = Vector3.one * 0.18f;
+        bullet.GetComponent<Renderer>().material = bulletMat;
+        bullets.Add(bullet);
+        bullet.SendMessage("SetTarget", target.go, SendMessageOptions.DontRequireReceiver);
+        // Resolve hits in a deterministic short travel time.
+        StartCoroutine(HitAfterDelay(target, bullet, 0.28f));
+    }
+
+    private System.Collections.IEnumerator HitAfterDelay(Target target, GameObject bullet, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        if (bullet != null) { bullets.Remove(bullet); Destroy(bullet); }
+        if (target == null || target.go == null || !targets.Contains(target)) yield break;
+        target.hp--;
+        if (target.boss) bossHp = target.hp;
+        if (target.hp <= 0)
+        {
+            if (target.box) soldierCount += 1;
+            else if (target.boss) { wave++; status = "YARATIK YENİLDİ"; }
+            else zombiesDefeated++;
+            targets.Remove(target);
+            Destroy(target.go);
+            if (target.box) RefreshSoldiers();
+            if (target.boss) { phase = Phase.Horde; BeginWave(); }
+        }
+    }
+
+    private void UpdateBullets() { }
+
+    private void LoseSoldier()
+    {
+        if (soldierCount <= 0) return;
+        soldierCount--;
+        RefreshSoldiers();
+        if (soldierCount <= 0) { phase = Phase.GameOver; status = "TAKIM YENİLDİ"; }
+    }
+
+    private void OnGUI()
+    {
+        GUIStyle big = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        GUIStyle small = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
+        GUI.Label(new Rect(10, 8, Screen.width - 20, 42), status, big);
+        GUI.Label(new Rect(10, 50, Screen.width - 20, 34), "ASKER: " + soldierCount + "    BÖLÜM: " + wave, small);
+        if (phase == Phase.Boss)
+        {
+            GUI.Label(new Rect(10, 88, Screen.width - 20, 32), "DEV YARATIK CANI: " + bossHp + " / " + bossMaxHp, small);
+            GUI.Label(new Rect(10, Screen.height - 58, Screen.width - 20, 42), "SALDIRIDAN KAÇMAK İÇİN SAĞA / SOLA SÜRÜKLE", small);
+        }
+        if (phase == Phase.GameOver)
+        {
+            GUI.Label(new Rect(10, Screen.height / 2 - 25, Screen.width - 20, 50), "OYUN BİTTİ - YENİDEN BAŞLAT", big);
+            if (GUI.Button(new Rect(Screen.width / 2 - 90, Screen.height / 2 + 30, 180, 55), "YENİDEN BAŞLAT"))
+                UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+        }
+    }
+}
