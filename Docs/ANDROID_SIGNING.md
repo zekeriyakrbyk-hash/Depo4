@@ -1,4 +1,4 @@
-# Android signing — Depo4
+# Android signing — Zombie Defense: Last Stand
 
 ## Security rule
 Never commit an upload keystore (.keystore or .jks), keystore password, key alias password, service-account JSON, or other signing secret to GitHub. The repository .gitignore excludes common keystore extensions and build outputs; keep those exclusions in place.
@@ -17,7 +17,8 @@ Configure the Android signing credential in the Unity Build Automation dashboard
 Unity creates and maintains ProjectSettings/ProjectSettings.asset when the project is opened and settings are saved in the Editor. This repository currently does not contain that file. Do not fabricate it by hand: open the project in the correct Unity Editor, configure non-secret project settings, then inspect the generated diff before committing. If the file contains any signing secret or local absolute path, do not push that sensitive value.
 
 ## Current repository status
-- Package ID: com.neonsiege.depo4
+- App name: Zombie Defense: Last Stand
+- Package ID: com.zombiedefense.laststand
 - Keystore file: not stored in this repository
 - Signing credentials: not configured or verified in this repository
 - ProjectSettings/ProjectSettings.asset: not yet generated/committed
