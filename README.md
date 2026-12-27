@@ -13,7 +13,7 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**.
 
 ## Android target
 - App name: Subway Dash 3D
-- Package ID: `com.neonsprint.3d`
+- Package ID: `com.neonsprint.threed`
 - Minimum Android API configured by the editor build helper: 26
 - Architecture: ARM64
 - Scripting backend: IL2CPP
