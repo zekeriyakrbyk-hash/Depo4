@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public static class NeonSceneSetup
 {
-    private const string PackageId = "com.neonsprint.3d";
+    private const string PackageId = "com.neonsprint.threed";
 
     public static void Create()
     {
