@@ -9,3 +9,10 @@
 *.aab
 *.keystore
 *.jks
+
+# Android signing credentials — never commit
+*.keystore
+*.jks
+*.p12
+*.pfx
+keystore.properties

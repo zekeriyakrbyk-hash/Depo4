@@ -22,7 +22,7 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**.
 ## Build preparation
 Open this project in Unity 6000.7.1f1. Install Android Build Support including Android SDK & NDK Tools and OpenJDK through Unity Hub. In the Unity Editor, use **Depo4 > Configure Android + Build AAB**.
 
-A secure upload keystore must be created and configured locally in Player Settings before a signed release AAB can be produced. Never commit keystore files or passwords to this repository.
+A secure upload keystore must be created and configured privately before a signed release AAB can be produced. Never commit keystore files or passwords to this repository. See `Docs/ANDROID_SIGNING.md` for local Unity and Unity Build Automation signing steps.
 
 ## Validation status
 The source files and build helper are stored in GitHub. This repository has **not yet been compiled by the Unity Editor**, run on an Android device, or verified to produce a working AAB. The checklist in `Docs/BUILD_CHECKLIST.md` records the remaining external setup and tests.
