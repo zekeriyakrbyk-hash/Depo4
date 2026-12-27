@@ -7,7 +7,7 @@ using UnityEngine;
 
 public static class Depo4AndroidBuildSetup
 {
-    private const string PackageId = "com.neonsprint.3d";
+    private const string PackageId = "com.neonsprint.threed";
     private const string ScenePath = "Assets/Scenes/Main.unity";
 
     [MenuItem("Subway Dash/Configure Android + Build AAB")]
