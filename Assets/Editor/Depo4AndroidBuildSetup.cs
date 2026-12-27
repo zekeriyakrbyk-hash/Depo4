@@ -7,30 +7,30 @@ using UnityEngine;
 
 public static class Depo4AndroidBuildSetup
 {
-    private const string PackageId = "com.neonsiege.depo4";
+    private const string PackageId = "com.zombiedefense.laststand";
     private const string ScenePath = "Assets/Scenes/Main.unity";
 
-    [MenuItem("Depo4/Configure Android + Build AAB")]
+    [MenuItem("Zombie Defense/Configure Android + Build AAB")]
     public static void ConfigureAndBuild()
     {
         if (!File.Exists(ScenePath))
         {
-            EditorUtility.DisplayDialog("Depo4", "Main scene was not found: " + ScenePath, "OK");
+            EditorUtility.DisplayDialog("Zombie Defense: Last Stand", "Main scene was not found: " + ScenePath, "OK");
             return;
         }
 
         EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
         EditorUserBuildSettings.buildAppBundle = true;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
-        PlayerSettings.productName = "Depo4 Zombie Siege";
-        PlayerSettings.companyName = "Depo4 Studio";
+        PlayerSettings.productName = "Zombie Defense: Last Stand";
+        PlayerSettings.companyName = "Zombie Defense Studio";
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
 
         string outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "Builds");
         Directory.CreateDirectory(outputDirectory);
-        string outputPath = Path.Combine(outputDirectory, "Depo4-" + PlayerSettings.bundleVersion + ".aab");
+        string outputPath = Path.Combine(outputDirectory, "ZombieDefenseLastStand-" + PlayerSettings.bundleVersion + ".aab");
         BuildPlayerOptions options = new BuildPlayerOptions
         {
             scenes = new[] { ScenePath },
@@ -41,9 +41,9 @@ public static class Depo4AndroidBuildSetup
 
         BuildReport report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result == BuildResult.Succeeded)
-            EditorUtility.DisplayDialog("Depo4", "AAB build completed:\n" + outputPath, "OK");
+            EditorUtility.DisplayDialog("Zombie Defense: Last Stand", "AAB build completed:\n" + outputPath, "OK");
         else
-            EditorUtility.DisplayDialog("Depo4", "AAB build failed. Check the Unity Console for details.", "OK");
+            EditorUtility.DisplayDialog("Zombie Defense: Last Stand", "AAB build failed. Check the Unity Console for details.", "OK");
     }
 }
 #endif
