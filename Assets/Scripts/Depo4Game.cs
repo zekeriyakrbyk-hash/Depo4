@@ -243,10 +243,10 @@ public sealed class Depo4Game : MonoBehaviour
             p.x = Mathf.Lerp(p.x, bossLane * LaneWidth + offset, Time.deltaTime * 8f);
             soldiers[i].transform.position = p;
         }
-        if (boss.go.transform.position.z <= 1.7f &&
-            Mathf.Abs(boss.go.transform.position.x - bossLane * LaneWidth) < 1.2f)
+        if (boss.go.transform.position.z <= 1.7f)
         {
-            LoseSoldier();
+            if (bossLane == Mathf.RoundToInt(bossAttackLane))
+                LoseSoldier();
             boss.go.transform.position = new Vector3(0f, 1.8f, 25f);
         }
     }

@@ -2,16 +2,21 @@
 
 A Unity 3D mobile prototype for a three-lane zombie-survival shooter.
 
-## Current prototype
-- Three-lane road and a stationary friendly squad.
-- Continuous automatic fire against approaching targets.
-- Blue supply crates add one soldier when destroyed.
-- Zombies and road obstacles approach the squad.
-- Each zombie reaching the squad removes one soldier.
-- A giant boss appears after each horde. Boss health scales as 1,000, 2,000, 3,000, 4,000... hit points.
-- During boss encounters, drag left/right to evade its lane attack while automatic fire continues.
+## First playable prototype
+- Runtime-built 3D road, lighting, camera, soldier squad, zombies, blue supply crates, obstacles, and boss.
+- Automatic fire; the player does not dodge ordinary zombie waves.
+- Blue crates grant one soldier; special 2x crates double the current squad.
+- Each zombie or obstacle reaching the squad costs one soldier.
+- A giant boss ends each wave. Boss health is 1,000, 2,000, 3,000, 4,000... per wave.
+- Boss attacks are telegraphed by a lane warning. Drag left/right to evade while automatic fire continues.
+- The project uses simple generated 3D primitives for the first playable baseline; final character art, animations, audio, rewarded ads, and device optimization are later upgrades.
 
-## Unity
-Open with Unity **6000.7.1f1** or a compatible Unity 6 editor.
+## Unity version
+Open with Unity 6000.7.1f1 (Unity 6).
 
-This is source code for an early prototype, not a verified Android AAB. Android signing, rewarded ads, device testing, final art, and build verification are not yet configured.
+## Android
+Use the menu **Depo4 > Configure Android + Build AAB** in Unity Editor to set the Android package ID to `com.neonsiege.depo4`, ARM64, IL2CPP, and AAB output.
+The Android build still requires a locally installed Unity Android Build Support module and a secure upload-signing key. Do not commit keystores or passwords.
+
+## Status
+Source baseline committed. It has not yet been compiled in Unity or tested on a physical Android device, so this is not a verified AAB.
