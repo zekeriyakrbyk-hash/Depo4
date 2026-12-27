@@ -45,5 +45,5 @@ public static class Depo4AndroidBuildSetup
         else
             EditorUtility.DisplayDialog("Depo4", "AAB build failed. Check the Unity Console for details.", "OK");
     }
-
+}
 #endif
