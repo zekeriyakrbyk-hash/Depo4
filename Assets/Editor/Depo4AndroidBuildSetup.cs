@@ -25,7 +25,7 @@ public static class Depo4AndroidBuildSetup
         PlayerSettings.productName = "Depo4 Zombie Siege";
         PlayerSettings.companyName = "Depo4 Studio";
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.Android.minSdkVersion = AndroidMinimumSdkVersion();
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
 
         string outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "Builds");
