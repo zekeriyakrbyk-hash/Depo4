@@ -151,6 +151,7 @@ public sealed class Depo4Game : MonoBehaviour
     private void BeginWave()
     {
         phase = Phase.Horde;
+        RefreshSoldiers();
         zombiesSpawned = 0; zombiesDefeated = 0;
         spawnTimer = 0.5f;
         status = "İSTİLA " + wave;
@@ -162,11 +163,11 @@ public sealed class Depo4Game : MonoBehaviour
         int count = 8 + wave * 3;
         if (zombiesSpawned < count && spawnTimer <= 0f)
         {
-            SpawnZombie(Random.Range(-1, 2));
+            SpawnZombie(0);
             zombiesSpawned++;
             spawnTimer = Mathf.Max(0.42f, 1.35f - wave * 0.08f);
             if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(0, 2) == 0 ? -1 : 1, zombiesSpawned % 8 == 0);
-            if (zombiesSpawned % 5 == 0) SpawnObstacle(Random.Range(-1, 2));
+            if (zombiesSpawned % 5 == 0) SpawnObstacle(0);
         }
         if (zombiesDefeated >= count && targets.Find(t => !t.boss && !t.box) == null)
         {
