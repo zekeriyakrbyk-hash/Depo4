@@ -1,22 +1,28 @@
 # Depo4 — Zombie Siege
 
-A Unity 3D mobile prototype for a three-lane zombie-survival shooter.
+Unity 3D mobile game project. Unity editor version: **6000.7.1f1**.
 
-## First playable prototype
-- Runtime-built 3D road, lighting, camera, soldier squad, zombies, blue supply crates, obstacles, and boss.
-- Automatic fire; the player does not dodge ordinary zombie waves.
-- Blue crates grant one soldier; special 2x crates double the current squad.
-- Each zombie or obstacle reaching the squad costs one soldier.
-- A giant boss ends each wave. Boss health is 1,000, 2,000, 3,000, 4,000... per wave.
-- Boss attacks are telegraphed by a lane warning. Drag left/right to evade while automatic fire continues.
-- The project uses simple generated 3D primitives for the first playable baseline; final character art, animations, audio, rewarded ads, and device optimization are later upgrades.
+## Current source baseline
+- Three-lane road and a friendly squad.
+- Continuous automatic fire at approaching zombies.
+- Blue supply crates: normal crates add one soldier; special crates double the squad.
+- Road obstacles and zombies can reduce the squad when they reach it.
+- A giant boss ends each horde. Boss health scales by wave: 1,000, 2,000, 3,000, 4,000...
+- Boss encounter supports left/right lane movement while automatic fire continues.
+- Current visuals are runtime-generated primitive placeholders, not final character models or animations.
 
-## Unity version
-Open with Unity 6000.7.1f1 (Unity 6).
+## Android target
+- Product: Depo4 Zombie Siege
+- Package ID: `com.neonsiege.depo4`
+- Minimum Android API configured by the editor build helper: 26
+- Architecture: ARM64
+- Scripting backend: IL2CPP
+- Output: Android App Bundle (.aab)
 
-## Android
-Use the menu **Depo4 > Configure Android + Build AAB** in Unity Editor to set the Android package ID to `com.neonsiege.depo4`, ARM64, IL2CPP, and AAB output.
-The Android build still requires a locally installed Unity Android Build Support module and a secure upload-signing key. Do not commit keystores or passwords.
+## Build preparation
+Open this project in Unity 6000.7.1f1. Install Android Build Support including Android SDK & NDK Tools and OpenJDK through Unity Hub. In the Unity Editor, use **Depo4 > Configure Android + Build AAB**.
 
-## Status
-Source baseline committed. It has not yet been compiled in Unity or tested on a physical Android device, so this is not a verified AAB.
+A secure upload keystore must be created and configured locally in Player Settings before a signed release AAB can be produced. Never commit keystore files or passwords to this repository.
+
+## Validation status
+The source files and build helper are stored in GitHub. This repository has **not yet been compiled by the Unity Editor**, run on an Android device, or verified to produce a working AAB. The checklist in `Docs/BUILD_CHECKLIST.md` records the remaining external setup and tests.
