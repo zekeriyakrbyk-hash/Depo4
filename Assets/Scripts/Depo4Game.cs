@@ -233,8 +233,16 @@ public sealed class Depo4Game : MonoBehaviour
             status = "SALDIRI! ŞERİT DEĞİŞTİR";
         }
         boss.go.transform.position = Vector3.MoveTowards(boss.go.transform.position,
-            new Vector3(bossAttackLane * LaneWidth, 1.8f, 13f), Time.deltaTime * 1.1f);
-        if (Mathf.Abs(boss.go.transform.position.z - 1.5f) < 0.45f &&
+            new Vector3(bossAttackLane * LaneWidth, 1.8f, 1.5f), Time.deltaTime * 5.5f);
+        for (int i = 0; i < soldiers.Count; i++)
+        {
+            if (soldiers[i] == null) continue;
+            Vector3 p = soldiers[i].transform.position;
+            float offset = (i % 2 == 0) ? 0f : 0.28f;
+            p.x = Mathf.Lerp(p.x, bossLane * LaneWidth + offset, Time.deltaTime * 8f);
+            soldiers[i].transform.position = p;
+        }
+        if (boss.go.transform.position.z <= 1.7f &&
             Mathf.Abs(boss.go.transform.position.x - bossLane * LaneWidth) < 1.2f)
         {
             LoseSoldier();
