@@ -1,4 +1,4 @@
-# Depo4 build and first-device checklist
+# Zombie Defense: Last Stand — build and first-device checklist
 
 This checklist is part of the repository so the project can be completed without losing track of prerequisites.
 
@@ -8,7 +8,7 @@ This checklist is part of the repository so the project can be completed without
 - [x] Main scene and scene build-list entry
 - [x] Runtime gameplay script
 - [x] Android AAB build helper
-- [x] Separate package ID: com.neonsiege.depo4
+- [x] Separate package ID: com.zombiedefense.laststand
 - [x] Android target settings in build helper: ARM64, IL2CPP, minimum API 26
 - [x] Build/validation instructions
 
