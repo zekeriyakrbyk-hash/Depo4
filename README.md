@@ -1,6 +1,6 @@
 # Subway Dash 3D
 
-Unity 3D mobile game project. Unity editor version: **6000.7.1f1**.
+Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.1** (Android versionCode **2**).
 
 ## Current source baseline
 - Three-lane road and a friendly squad.
@@ -15,9 +15,13 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**.
 - App name: Subway Dash 3D
 - Package ID: `com.neonsprint.threed`
 - Minimum Android API configured by the editor build helper: 26
-- Architecture: ARM64
+- Architecture: ARMv7 + ARM64
 - Scripting backend: IL2CPP
 - Output: Android App Bundle (.aab)
+
+## Mobile UI adaptation
+- `Assets/Scripts/MobileScreenAdapter.cs` scales the Canvas for portrait/landscape and applies the device safe area.
+- Attach it to a full-stretch `SafeAreaRoot` RectTransform directly under the root Canvas, then place all HUD/menu elements under that object.
 
 ## Build preparation
 Open this project in Unity 6000.7.1f1. Install Android Build Support including Android SDK & NDK Tools and OpenJDK through Unity Hub. In the Unity Editor, use **Subway Dash > Configure Android + Build AAB**. For Unity Build Automation, keep the pre-export method set to **NeonSceneSetup.Create**.
