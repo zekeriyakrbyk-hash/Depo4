@@ -29,7 +29,7 @@ public static class Depo4AndroidBuildSetup
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
 
-        IncrementReleaseVersions();
+        // Version is committed in ProjectSettings; do not increment during export.
 
         string outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "Builds");
         Directory.CreateDirectory(outputDirectory);
