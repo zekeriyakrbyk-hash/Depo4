@@ -57,6 +57,9 @@ public sealed class Depo4Game : MonoBehaviour
     {
         try
         {
+            // A paused global time scale would freeze every spawn and movement timer.
+            // Force gameplay back to a running state when the scene boots.
+            Time.timeScale = 1f;
             Screen.orientation = ScreenOrientation.Portrait;
             Screen.autorotateToPortrait = true;
             Screen.autorotateToPortraitUpsideDown = false;
@@ -79,6 +82,8 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void Update()
     {
+        // Recover if another scene component accidentally left the game paused.
+        if (Time.timeScale <= 0f) Time.timeScale = 1f;
         if (!string.IsNullOrEmpty(startupError) || phase == Phase.GameOver || phase == Phase.Victory) return;
         HandleInput();
         UpdateSquadMovement();
@@ -395,10 +400,20 @@ public sealed class Depo4Game : MonoBehaviour
     private void BeginWave()
     {
         phase = Phase.Horde;
+        wavePause = 0f;
         RefreshSoldiers();
-        zombiesSpawned = 0; zombiesDefeated = 0;
-        spawnTimer = 0.5f;
-        status = "İSTİLA " + wave;
+        zombiesSpawned = 0;
+        zombiesDefeated = 0;
+        spawnTimer = 0.65f;
+        status = "İSTİLA BAŞLADI - DALGA " + wave;
+
+        // Make the invasion visibly start immediately instead of waiting for
+        // the first repeating spawn timer. The three lanes are populated at once.
+        SpawnZombie(-1);
+        SpawnZombie(0);
+        SpawnZombie(1);
+        zombiesSpawned = 3;
+        Debug.Log("[Depo4] Invasion wave " + wave + " started; first three enemies spawned.");
     }
 
     private void UpdateHorde()
