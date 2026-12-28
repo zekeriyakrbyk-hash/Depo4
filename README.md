@@ -1,6 +1,6 @@
 # Subway Dash 3D
 
-Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.125** (Android versionCode **125**).
+Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.126** (Android versionCode **126**).
 
 ## Current source baseline
 - Three-lane road and a friendly squad.
@@ -29,6 +29,10 @@ Open this project in Unity 6000.7.1f1. Install Android Build Support including A
 Each build entry point advances Android `versionCode` and Unity `bundleVersion` before building. Use only one build entry point for a given release build. Check that the resulting versionCode is higher than the latest version already uploaded to Google Play Console.
 
 A secure upload keystore must be configured privately before a signed release AAB can be produced. Never commit keystore files or passwords to this repository. See `Docs/ANDROID_SIGNING.md` for local Unity and Unity Build Automation signing steps.
+
+## Main scene
+- `Assets/Scenes/Main.unity` contains a portrait Main Camera, a Directional Light, and a `Depo4 Runtime` bootstrap object with the `Depo4Game` component.
+- The runtime reuses the authored camera and light, creating fallbacks only if they are missing.
 
 ## Validation status
 The source files and build helper are stored in GitHub. This repository has **not yet been compiled by the Unity Editor**, run on an Android device, or verified to produce a working AAB. The checklist in `Docs/BUILD_CHECKLIST.md` records the remaining external setup and tests.
