@@ -277,8 +277,10 @@ public sealed class Depo4Game : MonoBehaviour
         o.transform.position = new Vector3(lane * LaneWidth, 0.65f, 27f);
         o.transform.localScale = new Vector3(1.8f, 1.3f, 1.1f);
         o.GetComponent<Renderer>().material = obstacleMat;
-        MakeCube("Obstacle warning stripe", new Vector3(lane * LaneWidth, 1.08f, 27f - 0.58f),
+        GameObject stripe = MakeCube("Obstacle warning stripe",
+            new Vector3(lane * LaneWidth, 1.08f, 27f - 0.58f),
             new Vector3(1.55f, 0.16f, 0.08f), windowMat);
+        stripe.transform.SetParent(o.transform, true);
         targets.Add(new Target { go = o, hp = 999999, lane = lane, speed = 3.1f, obstacle = true });
     }
 
@@ -454,8 +456,13 @@ public sealed class Depo4Game : MonoBehaviour
         {
             GUI.Label(new Rect(margin, top + 78f * scale, contentWidth, 42f * scale),
                 "DEV YARATIK CANI: " + bossHp + " / " + bossMaxHp, infoStyle);
-            GUI.Label(new Rect(margin, Screen.height - 74f * scale, contentWidth, 58f * scale),
-                "SALDIRIDAN KAÇMAK İÇİN SAĞA / SOLA SÜRÜKLE", infoStyle);
+            float controlWidth = Mathf.Min(132f * scale, (contentWidth - 18f * scale) * 0.5f);
+            float controlY = Screen.height - 68f * scale;
+            if (GUI.Button(new Rect(margin, controlY, controlWidth, 52f * scale), "SOL"))
+                bossLane = Mathf.Max(-1, bossLane - 1);
+            if (GUI.Button(new Rect(Screen.width - margin - controlWidth, controlY,
+                    controlWidth, 52f * scale), "SAĞ"))
+                bossLane = Mathf.Min(1, bossLane + 1);
         }
 
         if (phase == Phase.GameOver)
