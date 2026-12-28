@@ -23,6 +23,7 @@ public static class Depo4AndroidBuildSetup
         EditorUserBuildSettings.buildAppBundle = true;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
         PlayerSettings.productName = "Subway Dash 3D";
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         PlayerSettings.companyName = "Subway Dash Studio";
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
