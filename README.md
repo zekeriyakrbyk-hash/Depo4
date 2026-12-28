@@ -10,10 +10,12 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current proj
 - A giant boss ends each horde. Boss health scales by wave: 1,000, 2,000, 3,000, 4,000...
 - Boss encounter supports left/right lane movement while automatic fire continues.
 - Runtime visuals include a three-lane road with dashed dividers, sidewalks, road edges, low-poly city buildings, lit windows and street lamps.
-- The friendly squad has visible body, head, helmet and equipment placeholders; zombies have visible body/head placeholders.
-- Blue supply crates, orange road barriers, warning trim, automatic-fire effects and boss encounter visuals are generated during play.
+- Friendly squad members and cartoon-style enemies are assembled from detailed low-poly body parts: torso, face, eyes, helmet or hair, articulated arms and legs, boots, armor and equipment.
+- Character limbs receive a lightweight procedural run-cycle animation; squad members are grouped as complete character roots so movement stays together.
+- Blue supply crates have metal bands, a medical-style plus marking and a distinct double-bonus badge; orange-and-white road barricades have support legs and warning beacons.
+- The boss is built as an enlarged stylized character rather than a single capsule.
 - The HUD shows wave, team size and defeated count; boss encounters include on-screen left/right controls.
-- These are lightweight primitive placeholders, not final character models, textures or custom animations.
+- These are procedural low-poly models built from Unity primitives and materials, not imported professional character meshes or motion-capture animations.
 
 ## Android target
 - App name: Subway Dash 3D
