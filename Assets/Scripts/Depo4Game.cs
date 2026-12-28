@@ -20,7 +20,7 @@ public sealed class Depo4Game : MonoBehaviour
     private readonly List<Target> targets = new List<Target>();
     private readonly List<GameObject> bullets = new List<GameObject>();
     private readonly List<GameObject> soldiers = new List<GameObject>();
-    private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat;
+    private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat, laneMat, sidewalkMat, buildingMat, windowMat, lampMat, helmetMat;
     private Camera cam;
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
@@ -73,14 +73,24 @@ public sealed class Depo4Game : MonoBehaviour
         soldierMat = MakeMat(new Color(0.12f, 0.55f, 0.95f));
         zombieMat = MakeMat(new Color(0.25f, 0.72f, 0.32f));
         bossMat = MakeMat(new Color(0.42f, 0.22f, 0.62f));
-        boxMat = MakeMat(new Color(0.1f, 0.72f, 1f, 0.55f));
+        boxMat = MakeMat(new Color(0.08f, 0.72f, 1f));
         obstacleMat = MakeMat(new Color(0.95f, 0.45f, 0.12f));
         bulletMat = MakeMat(new Color(1f, 0.85f, 0.2f));
+        laneMat = MakeMat(new Color(0.88f, 0.9f, 0.92f));
+        sidewalkMat = MakeMat(new Color(0.3f, 0.34f, 0.39f));
+        buildingMat = MakeMat(new Color(0.18f, 0.23f, 0.31f));
+        windowMat = MakeMat(new Color(0.95f, 0.72f, 0.3f));
+        lampMat = MakeMat(new Color(0.22f, 0.25f, 0.3f));
+        helmetMat = MakeMat(new Color(0.08f, 0.32f, 0.62f));
     }
 
     private Material MakeMat(Color c)
     {
-        Material m = new Material(Shader.Find("Standard"));
+        Shader shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) shader = Shader.Find("Sprites/Default");
+        Material m = new Material(shader);
         m.color = c;
         return m;
     }
@@ -108,21 +118,51 @@ public sealed class Depo4Game : MonoBehaviour
         sceneLight.intensity = 1.25f;
         sceneLight.transform.rotation = Quaternion.Euler(48f, -25f, 0f);
 
-        MakeCube("Road", new Vector3(0f, -0.25f, 15f), new Vector3(10.5f, 0.5f, 45f), roadMat);
-        for (int i = -1; i <= 1; i++)
+        MakeCube("Road", new Vector3(0f, -0.25f, 15f), new Vector3(10.5f, 0.5f, 52f), roadMat);
+        MakeCube("Left sidewalk", new Vector3(-6.1f, -0.08f, 15f), new Vector3(1.6f, 0.28f, 52f), sidewalkMat);
+        MakeCube("Right sidewalk", new Vector3(6.1f, -0.08f, 15f), new Vector3(1.6f, 0.28f, 52f), sidewalkMat);
+        MakeCube("Left road edge", new Vector3(-5.15f, 0.03f, 15f), new Vector3(0.12f, 0.08f, 52f), laneMat);
+        MakeCube("Right road edge", new Vector3(5.15f, 0.03f, 15f), new Vector3(0.12f, 0.08f, 52f), laneMat);
+
+        // Dashed lane dividers make the three playable lanes easy to read.
+        for (int segment = 0; segment < 13; segment++)
         {
-            MakeCube("Lane marker", new Vector3(i * LaneWidth + LaneWidth / 2f, 0.015f, 15f),
-                new Vector3(0.06f, 0.025f, 45f), MakeMat(new Color(0.75f, 0.78f, 0.8f)));
+            float z = -8f + segment * 4.2f;
+            MakeCube("Lane divider", new Vector3(-1.6f, 0.035f, z), new Vector3(0.07f, 0.045f, 2.1f), laneMat);
+            MakeCube("Lane divider", new Vector3(1.6f, 0.035f, z), new Vector3(0.07f, 0.045f, 2.1f), laneMat);
         }
+
+        // Low-poly city blocks with warm lit windows and street lamps.
         for (int side = -1; side <= 1; side += 2)
         {
             for (int i = 0; i < 7; i++)
             {
-                float z = i * 7f + 3f;
-                MakeCube("City block", new Vector3(side * 7.2f, 1.5f, z),
-                    new Vector3(3f, 3f + (i % 3), 5f), MakeMat(new Color(0.22f, 0.27f, 0.34f)));
+                float z = i * 7f + 1f;
+                float height = 4.5f + (i % 3) * 1.6f;
+                float x = side * 8.2f;
+                MakeCube("City building", new Vector3(x, height * 0.5f, z),
+                    new Vector3(3.6f, height, 5.8f), buildingMat);
+                for (int row = 0; row < 2; row++)
+                {
+                    for (int col = 0; col < 3; col++)
+                    {
+                        MakeCube("Building window", new Vector3(x - 1.15f + col * 1.15f,
+                            1.2f + row * 1.55f, z - 2.94f),
+                            new Vector3(0.48f, 0.72f, 0.06f), windowMat);
+                    }
+                }
+
+                if (i % 2 == 0)
+                {
+                    float lampX = side * 5.75f;
+                    MakeCube("Street lamp post", new Vector3(lampX, 2.1f, z + 2.4f),
+                        new Vector3(0.12f, 4.2f, 0.12f), lampMat);
+                    MakeCube("Street lamp head", new Vector3(lampX, 4.2f, z + 2.4f),
+                        new Vector3(0.65f, 0.16f, 0.35f), windowMat);
+                }
             }
         }
+        MakeCube("Far city skyline", new Vector3(0f, 3f, 48f), new Vector3(35f, 6f, 2f), buildingMat);
     }
 
     private GameObject MakeCube(string n, Vector3 p, Vector3 s, Material m)
@@ -157,9 +197,22 @@ public sealed class Depo4Game : MonoBehaviour
             body.transform.position = new Vector3(x, 0.85f, z);
             body.transform.localScale = new Vector3(0.42f, 0.75f, 0.42f);
             body.GetComponent<Renderer>().material = soldierMat;
+
+            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Soldier head";
+            head.transform.position = new Vector3(x, 1.72f, z + 0.02f);
+            head.transform.localScale = new Vector3(0.32f, 0.34f, 0.32f);
+            head.GetComponent<Renderer>().material = windowMat;
+
+            GameObject helmet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            helmet.name = "Soldier helmet";
+            helmet.transform.position = new Vector3(x, 1.88f, z + 0.02f);
+            helmet.transform.localScale = new Vector3(0.36f, 0.16f, 0.36f);
+            helmet.GetComponent<Renderer>().material = helmetMat;
+
             GameObject rifle = MakeCube("Rifle", new Vector3(x + 0.28f, 1.05f, z + 0.25f),
                 new Vector3(0.12f, 0.12f, 0.62f), obstacleMat);
-            soldiers.Add(body); soldiers.Add(rifle);
+            soldiers.Add(body); soldiers.Add(head); soldiers.Add(helmet); soldiers.Add(rifle);
         }
     }
 
@@ -178,11 +231,11 @@ public sealed class Depo4Game : MonoBehaviour
         int count = 8 + wave * 3;
         if (zombiesSpawned < count && spawnTimer <= 0f)
         {
-            SpawnZombie(0);
+            SpawnZombie(Random.Range(-1, 2));
             zombiesSpawned++;
             spawnTimer = Mathf.Max(0.42f, 1.35f - wave * 0.08f);
-            if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(0, 2) == 0 ? -1 : 1, zombiesSpawned % 8 == 0);
-            if (zombiesSpawned % 5 == 0) SpawnObstacle(0);
+            if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(-1, 2), zombiesSpawned % 8 == 0);
+            if (zombiesSpawned % 5 == 0) SpawnObstacle(Random.Range(-1, 2));
         }
         if (zombiesDefeated >= count && targets.Find(t => !t.boss && !t.box) == null)
         {
@@ -198,6 +251,12 @@ public sealed class Depo4Game : MonoBehaviour
         z.transform.position = new Vector3(lane * LaneWidth, 0.85f, 25f);
         z.transform.localScale = new Vector3(0.75f, 0.9f, 0.75f);
         z.GetComponent<Renderer>().material = zombieMat;
+        GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        head.name = "Zombie head";
+        head.transform.SetParent(z.transform, false);
+        head.transform.localPosition = new Vector3(0f, 0.92f, 0f);
+        head.transform.localScale = new Vector3(0.58f, 0.58f, 0.58f);
+        head.GetComponent<Renderer>().material = zombieMat;
         targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 2.6f + wave * 0.12f });
     }
 
@@ -218,6 +277,8 @@ public sealed class Depo4Game : MonoBehaviour
         o.transform.position = new Vector3(lane * LaneWidth, 0.65f, 27f);
         o.transform.localScale = new Vector3(1.8f, 1.3f, 1.1f);
         o.GetComponent<Renderer>().material = obstacleMat;
+        MakeCube("Obstacle warning stripe", new Vector3(lane * LaneWidth, 1.08f, 27f - 0.58f),
+            new Vector3(1.55f, 0.16f, 0.08f), windowMat);
         targets.Add(new Target { go = o, hp = 999999, lane = lane, speed = 3.1f, obstacle = true });
     }
 
@@ -384,9 +445,10 @@ public sealed class Depo4Game : MonoBehaviour
             fontStyle = FontStyle.Bold
         };
 
+        GUI.Box(new Rect(margin * 0.5f, top * 0.5f, Screen.width - margin, 92f * scale), GUIContent.none);
         GUI.Label(new Rect(margin, top, contentWidth, 38f * scale), status, titleStyle);
         GUI.Label(new Rect(margin, top + 42f * scale, contentWidth, 32f * scale),
-            "ASKER: " + soldierCount + "    BÖLÜM: " + wave, infoStyle);
+            "TAKIM: " + soldierCount + "    BÖLÜM: " + wave + "    ETKİSİZ: " + zombiesDefeated, infoStyle);
 
         if (phase == Phase.Boss)
         {
