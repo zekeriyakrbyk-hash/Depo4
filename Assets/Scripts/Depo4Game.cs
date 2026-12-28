@@ -4,6 +4,14 @@ using UnityEngine;
 public sealed class Depo4Game : MonoBehaviour
 {
     private enum Phase { Horde, Boss, GameOver, Victory }
+    private sealed class CharacterMotion
+    {
+        public GameObject root;
+        public Transform leftArm, rightArm, leftLeg, rightLeg;
+        public Quaternion leftArmBase, rightArmBase, leftLegBase, rightLegBase;
+        public float phase;
+    }
+
     private sealed class Target
     {
         public GameObject go;
@@ -20,7 +28,10 @@ public sealed class Depo4Game : MonoBehaviour
     private readonly List<Target> targets = new List<Target>();
     private readonly List<GameObject> bullets = new List<GameObject>();
     private readonly List<GameObject> soldiers = new List<GameObject>();
-    private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat, laneMat, sidewalkMat, buildingMat, windowMat, lampMat, helmetMat;
+    private readonly List<CharacterMotion> characterMotions = new List<CharacterMotion>();
+    private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat;
+    private Material laneMat, sidewalkMat, buildingMat, windowMat, lampMat, helmetMat;
+    private Material skinMat, darkMat, pantsMat, armorMat, crateEdgeMat, whiteMat;
     private Camera cam;
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
@@ -61,6 +72,7 @@ public sealed class Depo4Game : MonoBehaviour
         UpdateRoad();
         UpdateTargets();
         UpdateBullets();
+        AnimateCharacters();
         if (phase == Phase.Horde) UpdateHorde();
         else if (phase == Phase.Boss) UpdateBoss();
         fireTimer -= Time.deltaTime;
@@ -82,6 +94,12 @@ public sealed class Depo4Game : MonoBehaviour
         windowMat = MakeMat(new Color(0.95f, 0.72f, 0.3f));
         lampMat = MakeMat(new Color(0.22f, 0.25f, 0.3f));
         helmetMat = MakeMat(new Color(0.08f, 0.32f, 0.62f));
+        skinMat = MakeMat(new Color(0.82f, 0.61f, 0.43f));
+        darkMat = MakeMat(new Color(0.08f, 0.1f, 0.14f));
+        pantsMat = MakeMat(new Color(0.12f, 0.2f, 0.3f));
+        armorMat = MakeMat(new Color(0.06f, 0.25f, 0.43f));
+        crateEdgeMat = MakeMat(new Color(0.03f, 0.3f, 0.52f));
+        whiteMat = MakeMat(new Color(0.92f, 0.96f, 1f));
     }
 
     private Material MakeMat(Color c)
@@ -187,32 +205,136 @@ public sealed class Depo4Game : MonoBehaviour
     {
         foreach (var s in soldiers) if (s != null) Destroy(s);
         soldiers.Clear();
+        characterMotions.RemoveAll(m => m == null || m.root == null || m.root.name == "Friendly soldier");
         int shown = Mathf.Min(soldierCount, 21);
         for (int i = 0; i < shown; i++)
         {
-            float x = ((i % 5) - 2) * 0.42f;
-            float z = -0.25f - (i / 5) * 0.42f;
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Friendly soldier";
-            body.transform.position = new Vector3(x, 0.85f, z);
-            body.transform.localScale = new Vector3(0.42f, 0.75f, 0.42f);
-            body.GetComponent<Renderer>().material = soldierMat;
+            float x = ((i % 5) - 2) * 0.82f;
+            float z = -0.25f - (i / 5) * 0.78f;
+            GameObject soldier = CreateHumanoid("Friendly soldier", soldierMat, skinMat,
+                helmetMat, pantsMat, true, false);
+            soldier.transform.position = new Vector3(x, 0f, z);
+            soldiers.Add(soldier);
+        }
+    }
 
-            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.name = "Soldier head";
-            head.transform.position = new Vector3(x, 1.72f, z + 0.02f);
-            head.transform.localScale = new Vector3(0.32f, 0.34f, 0.32f);
-            head.GetComponent<Renderer>().material = windowMat;
+    private GameObject CreatePart(Transform parent, PrimitiveType type, string partName,
+        Vector3 localPosition, Vector3 localScale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(type);
+        part.name = partName;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        Renderer renderer = part.GetComponent<Renderer>();
+        if (renderer != null) renderer.material = material;
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        return part;
+    }
 
-            GameObject helmet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            helmet.name = "Soldier helmet";
-            helmet.transform.position = new Vector3(x, 1.88f, z + 0.02f);
-            helmet.transform.localScale = new Vector3(0.36f, 0.16f, 0.36f);
-            helmet.GetComponent<Renderer>().material = helmetMat;
+    private GameObject CreateHumanoid(string objectName, Material uniform, Material skin,
+        Material helmet, Material trousers, bool friendly, bool giant)
+    {
+        GameObject root = new GameObject(objectName);
+        float size = giant ? 1.85f : 1f;
+        root.transform.localScale = Vector3.one * size;
 
-            GameObject rifle = MakeCube("Rifle", new Vector3(x + 0.28f, 1.05f, z + 0.25f),
-                new Vector3(0.12f, 0.12f, 0.62f), obstacleMat);
-            soldiers.Add(body); soldiers.Add(head); soldiers.Add(helmet); soldiers.Add(rifle);
+        CreatePart(root.transform, PrimitiveType.Capsule, "Torso", new Vector3(0f, 1.12f, 0f),
+            new Vector3(0.66f, 0.76f, 0.42f), uniform);
+        CreatePart(root.transform, PrimitiveType.Cube, "Chest armor", new Vector3(0f, 1.25f, 0.225f),
+            new Vector3(0.48f, 0.48f, 0.08f), friendly ? armorMat : darkMat);
+        CreatePart(root.transform, PrimitiveType.Cube, "Utility belt", new Vector3(0f, 0.82f, 0.02f),
+            new Vector3(0.58f, 0.13f, 0.45f), darkMat);
+        CreatePart(root.transform, PrimitiveType.Capsule, "Neck", new Vector3(0f, 1.63f, 0f),
+            new Vector3(0.2f, 0.18f, 0.2f), skin);
+        CreatePart(root.transform, PrimitiveType.Sphere, "Head", new Vector3(0f, 1.91f, 0.015f),
+            new Vector3(0.48f, 0.52f, 0.43f), skin);
+
+        Material eyeMat = darkMat;
+        CreatePart(root.transform, PrimitiveType.Sphere, "Left eye", new Vector3(-0.105f, 1.96f, 0.215f),
+            new Vector3(0.055f, 0.07f, 0.035f), eyeMat);
+        CreatePart(root.transform, PrimitiveType.Sphere, "Right eye", new Vector3(0.105f, 1.96f, 0.215f),
+            new Vector3(0.055f, 0.07f, 0.035f), eyeMat);
+
+        if (friendly)
+        {
+            CreatePart(root.transform, PrimitiveType.Sphere, "Combat helmet", new Vector3(0f, 2.16f, 0f),
+                new Vector3(0.54f, 0.22f, 0.48f), helmet);
+            CreatePart(root.transform, PrimitiveType.Cube, "Helmet front plate", new Vector3(0f, 2.12f, 0.22f),
+                new Vector3(0.22f, 0.09f, 0.035f), whiteMat);
+        }
+        else
+        {
+            CreatePart(root.transform, PrimitiveType.Sphere, "Hair", new Vector3(0f, 2.13f, -0.035f),
+                new Vector3(0.49f, 0.2f, 0.45f), darkMat);
+        }
+
+        GameObject leftArm = CreatePart(root.transform, PrimitiveType.Capsule, "Left arm",
+            new Vector3(-0.48f, 1.12f, 0.02f), new Vector3(0.22f, 0.48f, 0.23f), uniform);
+        GameObject rightArm = CreatePart(root.transform, PrimitiveType.Capsule, "Right arm",
+            new Vector3(0.48f, 1.12f, 0.02f), new Vector3(0.22f, 0.48f, 0.23f), uniform);
+        CreatePart(root.transform, PrimitiveType.Sphere, "Left hand", new Vector3(-0.49f, 0.78f, 0.12f),
+            new Vector3(0.2f, 0.2f, 0.2f), skin);
+        CreatePart(root.transform, PrimitiveType.Sphere, "Right hand", new Vector3(0.49f, 0.78f, 0.12f),
+            new Vector3(0.2f, 0.2f, 0.2f), skin);
+
+        GameObject leftLeg = CreatePart(root.transform, PrimitiveType.Capsule, "Left leg",
+            new Vector3(-0.2f, 0.43f, 0f), new Vector3(0.25f, 0.52f, 0.27f), trousers);
+        GameObject rightLeg = CreatePart(root.transform, PrimitiveType.Capsule, "Right leg",
+            new Vector3(0.2f, 0.43f, 0f), new Vector3(0.25f, 0.52f, 0.27f), trousers);
+        CreatePart(root.transform, PrimitiveType.Cube, "Left boot", new Vector3(-0.2f, 0.12f, 0.1f),
+            new Vector3(0.28f, 0.2f, 0.42f), darkMat);
+        CreatePart(root.transform, PrimitiveType.Cube, "Right boot", new Vector3(0.2f, 0.12f, 0.1f),
+            new Vector3(0.28f, 0.2f, 0.42f), darkMat);
+
+        if (friendly)
+        {
+            CreatePart(root.transform, PrimitiveType.Cube, "Radio pack", new Vector3(0f, 1.25f, -0.27f),
+                new Vector3(0.36f, 0.42f, 0.16f), darkMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Rifle", new Vector3(0.43f, 1.08f, 0.37f),
+                new Vector3(0.13f, 0.13f, 0.78f), darkMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Rifle sight", new Vector3(0.43f, 1.2f, 0.35f),
+                new Vector3(0.08f, 0.09f, 0.16f), windowMat);
+        }
+        else
+        {
+            CreatePart(root.transform, PrimitiveType.Cube, "Shoulder pad left", new Vector3(-0.5f, 1.4f, 0f),
+                new Vector3(0.32f, 0.2f, 0.3f), bossMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Shoulder pad right", new Vector3(0.5f, 1.4f, 0f),
+                new Vector3(0.32f, 0.2f, 0.3f), bossMat);
+        }
+
+        CharacterMotion motion = new CharacterMotion();
+        motion.root = root;
+        motion.leftArm = leftArm.transform;
+        motion.rightArm = rightArm.transform;
+        motion.leftLeg = leftLeg.transform;
+        motion.rightLeg = rightLeg.transform;
+        motion.leftArmBase = motion.leftArm.localRotation;
+        motion.rightArmBase = motion.rightArm.localRotation;
+        motion.leftLegBase = motion.leftLeg.localRotation;
+        motion.rightLegBase = motion.rightLeg.localRotation;
+        motion.phase = Random.Range(0f, 6.28f);
+        characterMotions.Add(motion);
+        return root;
+    }
+
+    private void AnimateCharacters()
+    {
+        for (int i = characterMotions.Count - 1; i >= 0; i--)
+        {
+            CharacterMotion motion = characterMotions[i];
+            if (motion == null || motion.root == null)
+            {
+                characterMotions.RemoveAt(i);
+                continue;
+            }
+            float swing = Mathf.Sin(Time.time * 7f + motion.phase) * 28f;
+            motion.leftArm.localRotation = motion.leftArmBase * Quaternion.Euler(swing, 0f, -12f);
+            motion.rightArm.localRotation = motion.rightArmBase * Quaternion.Euler(-swing, 0f, 12f);
+            motion.leftLeg.localRotation = motion.leftLegBase * Quaternion.Euler(-swing, 0f, 0f);
+            motion.rightLeg.localRotation = motion.rightLegBase * Quaternion.Euler(swing, 0f, 0f);
         }
     }
 
@@ -246,42 +368,49 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void SpawnZombie(int lane)
     {
-        GameObject z = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        z.name = "Zombie";
-        z.transform.position = new Vector3(lane * LaneWidth, 0.85f, 25f);
-        z.transform.localScale = new Vector3(0.75f, 0.9f, 0.75f);
-        z.GetComponent<Renderer>().material = zombieMat;
-        GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        head.name = "Zombie head";
-        head.transform.SetParent(z.transform, false);
-        head.transform.localPosition = new Vector3(0f, 0.92f, 0f);
-        head.transform.localScale = new Vector3(0.58f, 0.58f, 0.58f);
-        head.GetComponent<Renderer>().material = zombieMat;
+        GameObject z = CreateHumanoid("Friendly-style cartoon zombie", zombieMat, skinMat,
+            darkMat, darkMat, false, false);
+        z.transform.position = new Vector3(lane * LaneWidth, 0f, 25f);
         targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 2.6f + wave * 0.12f });
     }
 
     private void SpawnSupplyBox(int lane, bool doubleBonus)
     {
-        GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        b.name = doubleBonus ? "Blue 2x soldier crate" : "Blue +1 soldier crate";
-        b.transform.position = new Vector3(lane * LaneWidth, 0.7f, 25f);
-        b.transform.localScale = new Vector3(1.05f, 1.05f, 1.05f);
-        b.GetComponent<Renderer>().material = boxMat;
-        targets.Add(new Target { go = b, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
+        GameObject box = new GameObject(doubleBonus ? "Blue 2x soldier supply crate" : "Blue +1 soldier supply crate");
+        box.transform.position = new Vector3(lane * LaneWidth, 0.68f, 25f);
+        CreatePart(box.transform, PrimitiveType.Cube, "Crate body", Vector3.zero,
+            new Vector3(1.12f, 1.12f, 1.12f), boxMat);
+        CreatePart(box.transform, PrimitiveType.Cube, "Front metal band", new Vector3(0f, 0f, 0.57f),
+            new Vector3(1.18f, 0.13f, 0.08f), crateEdgeMat);
+        CreatePart(box.transform, PrimitiveType.Cube, "Vertical metal band", new Vector3(0f, 0f, 0.58f),
+            new Vector3(0.13f, 1.18f, 0.08f), crateEdgeMat);
+        CreatePart(box.transform, PrimitiveType.Cube, "Supply plus sign vertical", new Vector3(0f, 0f, 0.64f),
+            new Vector3(0.16f, 0.62f, 0.05f), whiteMat);
+        CreatePart(box.transform, PrimitiveType.Cube, "Supply plus sign horizontal", new Vector3(0f, 0f, 0.65f),
+            new Vector3(0.62f, 0.16f, 0.05f), whiteMat);
+        if (doubleBonus)
+            CreatePart(box.transform, PrimitiveType.Cube, "Double bonus badge", new Vector3(0f, 0.38f, 0.67f),
+                new Vector3(0.38f, 0.18f, 0.05f), windowMat);
+        targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
     }
 
     private void SpawnObstacle(int lane)
     {
-        GameObject o = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        o.name = "Road obstacle";
-        o.transform.position = new Vector3(lane * LaneWidth, 0.65f, 27f);
-        o.transform.localScale = new Vector3(1.8f, 1.3f, 1.1f);
-        o.GetComponent<Renderer>().material = obstacleMat;
-        GameObject stripe = MakeCube("Obstacle warning stripe",
-            new Vector3(lane * LaneWidth, 1.08f, 27f - 0.58f),
-            new Vector3(1.55f, 0.16f, 0.08f), windowMat);
-        stripe.transform.SetParent(o.transform, true);
-        targets.Add(new Target { go = o, hp = 999999, lane = lane, speed = 3.1f, obstacle = true });
+        GameObject obstacle = new GameObject("Orange and white road barricade");
+        obstacle.transform.position = new Vector3(lane * LaneWidth, 0f, 27f);
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Barrier cross beam",
+            new Vector3(0f, 0.9f, 0f), new Vector3(2.15f, 0.34f, 0.4f), obstacleMat);
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Reflective stripe left",
+            new Vector3(-0.55f, 0.9f, 0.215f), new Vector3(0.25f, 0.36f, 0.04f), whiteMat);
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Reflective stripe right",
+            new Vector3(0.55f, 0.9f, 0.215f), new Vector3(0.25f, 0.36f, 0.04f), whiteMat);
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Left barrier leg",
+            new Vector3(-0.72f, 0.38f, 0f), new Vector3(0.24f, 0.82f, 0.3f), darkMat);
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Right barrier leg",
+            new Vector3(0.72f, 0.38f, 0f), new Vector3(0.24f, 0.82f, 0.3f), darkMat);
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Warning beacon",
+            new Vector3(0f, 1.18f, 0f), new Vector3(0.24f, 0.18f, 0.24f), windowMat);
+        targets.Add(new Target { go = obstacle, hp = 999999, lane = lane, speed = 3.1f, obstacle = true });
     }
 
     private void BeginBoss()
@@ -291,11 +420,9 @@ public sealed class Depo4Game : MonoBehaviour
         bossHp = bossMaxHp;
         bossLane = 1;
         bossAttackTimer = 2f;
-        GameObject b = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        b.name = "Giant boss";
-        b.transform.position = new Vector3(0f, 1.8f, 25f);
-        b.transform.localScale = new Vector3(3.2f, 2.2f, 2.7f);
-        b.GetComponent<Renderer>().material = bossMat;
+        GameObject b = CreateHumanoid("Giant friendly-style boss", bossMat, skinMat,
+            bossMat, darkMat, false, true);
+        b.transform.position = new Vector3(0f, 0f, 25f);
         targets.Add(new Target { go = b, hp = bossHp, lane = 0, speed = 1.35f, boss = true });
         status = "DEV YARATIK";
     }
