@@ -26,7 +26,7 @@ public static class NeonSceneSetup
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         EditorUserBuildSettings.buildAppBundle = true;
 
-        IncrementReleaseVersions();
+        // Version is committed in ProjectSettings; do not increment during export.
 
         Debug.Log("[Subway Dash 3D] Cloud pre-export settings applied: " + PackageId +
                   ", min API 26, ARM64, IL2CPP, AAB.");
