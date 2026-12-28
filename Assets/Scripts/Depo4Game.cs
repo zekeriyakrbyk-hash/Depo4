@@ -23,7 +23,7 @@ public sealed class Depo4Game : MonoBehaviour
     private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat;
     private Camera cam;
     private Phase phase = Phase.Horde;
-    private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 3, bossMaxHp, bossHp;
+    private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
     private float spawnTimer, fireTimer, wavePause, bossAttackTimer, bossAttackLane;
     private float roadScroll;
     private int bossLane = 1;
@@ -41,6 +41,11 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void Start()
     {
+        Screen.orientation = ScreenOrientation.Portrait;
+        Screen.autorotateToPortrait = true;
+        Screen.autorotateToPortraitUpsideDown = false;
+        Screen.autorotateToLandscapeLeft = false;
+        Screen.autorotateToLandscapeRight = false;
         Application.targetFrameRate = 60;
         CreateMaterials();
         CreateWorld();
@@ -343,19 +348,53 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void OnGUI()
     {
-        GUIStyle big = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-        GUIStyle small = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(10, 8, Screen.width - 20, 42), status, big);
-        GUI.Label(new Rect(10, 50, Screen.width - 20, 34), "ASKER: " + soldierCount + "    BÖLÜM: " + wave, small);
+        // This project currently draws its HUD with IMGUI (OnGUI), not a Canvas.
+        // Use a width-based scale and safe margins so portrait phone screens do not overlap.
+        float scale = Mathf.Clamp(Screen.width / 420f, 0.78f, 1.35f);
+        float margin = 12f * scale;
+        float top = 10f * scale;
+        float contentWidth = Screen.width - margin * 2f;
+
+        GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = Mathf.RoundToInt(23f * scale),
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true
+        };
+        GUIStyle infoStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = Mathf.RoundToInt(17f * scale),
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = true
+        };
+        GUIStyle buttonStyle = new GUIStyle(GUI.skin.button)
+        {
+            fontSize = Mathf.RoundToInt(17f * scale),
+            fontStyle = FontStyle.Bold
+        };
+
+        GUI.Label(new Rect(margin, top, contentWidth, 38f * scale), status, titleStyle);
+        GUI.Label(new Rect(margin, top + 42f * scale, contentWidth, 32f * scale),
+            "ASKER: " + soldierCount + "    BÖLÜM: " + wave, infoStyle);
+
         if (phase == Phase.Boss)
         {
-            GUI.Label(new Rect(10, 88, Screen.width - 20, 32), "DEV YARATIK CANI: " + bossHp + " / " + bossMaxHp, small);
-            GUI.Label(new Rect(10, Screen.height - 58, Screen.width - 20, 42), "SALDIRIDAN KAÇMAK İÇİN SAĞA / SOLA SÜRÜKLE", small);
+            GUI.Label(new Rect(margin, top + 78f * scale, contentWidth, 42f * scale),
+                "DEV YARATIK CANI: " + bossHp + " / " + bossMaxHp, infoStyle);
+            GUI.Label(new Rect(margin, Screen.height - 74f * scale, contentWidth, 58f * scale),
+                "SALDIRIDAN KAÇMAK İÇİN SAĞA / SOLA SÜRÜKLE", infoStyle);
         }
+
         if (phase == Phase.GameOver)
         {
-            GUI.Label(new Rect(10, Screen.height / 2 - 25, Screen.width - 20, 50), "OYUN BİTTİ - YENİDEN BAŞLAT", big);
-            if (GUI.Button(new Rect(Screen.width / 2 - 90, Screen.height / 2 + 30, 180, 55), "YENİDEN BAŞLAT"))
+            float buttonWidth = Mathf.Min(260f * scale, contentWidth);
+            float buttonHeight = 54f * scale;
+            float centerY = Screen.height * 0.5f;
+            GUI.Label(new Rect(margin, centerY - 72f * scale, contentWidth, 58f * scale),
+                "OYUN BİTTİ", titleStyle);
+            if (GUI.Button(new Rect((Screen.width - buttonWidth) * 0.5f,
+                    centerY + 2f * scale, buttonWidth, buttonHeight), "YENİDEN BAŞLAT", buttonStyle))
                 UnityEngine.SceneManagement.SceneManager.LoadScene(0);
         }
     }
