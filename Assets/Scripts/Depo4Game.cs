@@ -118,8 +118,7 @@ public sealed class Depo4Game : MonoBehaviour
 
     private Material MakeMat(Color c)
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) shader = Shader.Find("Unlit/Color");
         if (shader == null) shader = Shader.Find("Sprites/Default");
@@ -142,22 +141,46 @@ public sealed class Depo4Game : MonoBehaviour
             cam.tag = "MainCamera";
         }
         cam.enabled = true;
-        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.clearFlags = CameraClearFlags.Skybox;
         cam.backgroundColor = new Color(0.42f, 0.62f, 0.82f, 1f);
         cam.cullingMask = ~0;
         cam.nearClipPlane = 0.1f;
-        cam.farClipPlane = 200f;
+        cam.farClipPlane = 250f;
         cam.fieldOfView = 62f;
         cam.transform.position = new Vector3(0f, 11f, -17f);
         cam.transform.LookAt(new Vector3(0f, 1f, 11f));
 
-        RenderSettings.ambientLight = new Color(0.65f, 0.68f, 0.72f);
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.48f, 0.59f, 0.72f);
+        RenderSettings.ambientEquatorColor = new Color(0.34f, 0.39f, 0.46f);
+        RenderSettings.ambientGroundColor = new Color(0.16f, 0.18f, 0.22f);
+        RenderSettings.ambientLight = new Color(0.52f, 0.56f, 0.62f);
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.48f, 0.59f, 0.69f);
+        RenderSettings.fogDensity = 0.0065f;
+        Shader skyShader = Shader.Find("Skybox/Procedural");
+        if (skyShader != null)
+        {
+            Material sky = new Material(skyShader);
+            sky.SetColor("_SkyTint", new Color(0.58f, 0.70f, 0.84f));
+            sky.SetColor("_GroundColor", new Color(0.30f, 0.34f, 0.40f));
+            sky.SetFloat("_AtmosphereThickness", 1.15f);
+            RenderSettings.skybox = sky;
+        }
         Light sceneLight = FindObjectOfType<Light>();
         if (sceneLight == null)
             sceneLight = new GameObject("Sun").AddComponent<Light>();
         sceneLight.type = LightType.Directional;
-        sceneLight.intensity = 1.25f;
+        sceneLight.intensity = 1.35f;
+        sceneLight.shadows = LightShadows.Soft;
+        sceneLight.shadowStrength = 0.82f;
+        sceneLight.shadowBias = 0.045f;
+        sceneLight.shadowNormalBias = 0.35f;
         sceneLight.transform.rotation = Quaternion.Euler(48f, -25f, 0f);
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowResolution = ShadowResolution.Medium;
+        QualitySettings.shadowDistance = 85f;
 
         MakeCube("Road", new Vector3(0f, -0.25f, 15f), new Vector3(10.5f, 0.5f, 52f), roadMat);
         MakeCube("Left sidewalk", new Vector3(-6.1f, -0.08f, 15f), new Vector3(1.6f, 0.28f, 52f), sidewalkMat);
@@ -210,7 +233,10 @@ public sealed class Depo4Game : MonoBehaviour
     {
         GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
         g.name = n; g.transform.position = p; g.transform.localScale = s;
-        g.GetComponent<Renderer>().material = m;
+        Renderer renderer = g.GetComponent<Renderer>();
+        renderer.material = m;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        renderer.receiveShadows = true;
         return g;
     }
 
@@ -250,7 +276,12 @@ public sealed class Depo4Game : MonoBehaviour
         part.transform.localPosition = localPosition;
         part.transform.localScale = localScale;
         Renderer renderer = part.GetComponent<Renderer>();
-        if (renderer != null) renderer.material = material;
+        if (renderer != null)
+        {
+            renderer.material = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            renderer.receiveShadows = true;
+        }
         Collider collider = part.GetComponent<Collider>();
         if (collider != null) Destroy(collider);
         return part;
