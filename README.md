@@ -1,6 +1,6 @@
 # Subway Dash 3D
 
-Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.1** (Android versionCode **2**).
+Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.2** (Android versionCode **3**).
 
 ## Current source baseline
 - Three-lane road and a friendly squad.
