@@ -486,8 +486,13 @@ public sealed class Depo4Game : MonoBehaviour
         if (Input.touchCount > 0)
         {
             Touch touch = Input.GetTouch(0);
-            if (touch.phase == TouchPhase.Ended && Mathf.Abs(touch.deltaPosition.x) > 35f)
-                ChangeLane(touch.deltaPosition.x > 0f ? 1 : -1);
+            if (touch.phase == TouchPhase.Began) dragStart = touch.position;
+            if (touch.phase == TouchPhase.Ended)
+            {
+                float swipeX = touch.position.x - dragStart.x;
+                if (Mathf.Abs(swipeX) > Screen.width * 0.08f)
+                    ChangeLane(swipeX > 0f ? 1 : -1);
+            }
             return;
         }
         if (Input.GetMouseButtonDown(0)) { dragging = true; dragStart = Input.mousePosition; }
@@ -556,7 +561,8 @@ public sealed class Depo4Game : MonoBehaviour
         bullet.GetComponent<Renderer>().material = bulletMat;
         bullets.Add(bullet);
         bulletTargets[bullet] = target.go.transform;
-        StartCoroutine(HitAfterDelay(target, bullet, 0.32f));
+        float travelTime = Vector3.Distance(origin, target.go.transform.position + Vector3.up * 1.1f) / 55f;
+        StartCoroutine(HitAfterDelay(target, bullet, travelTime + 0.06f));
     }
 
     private System.Collections.IEnumerator HitAfterDelay(Target target, GameObject bullet, float delay)
