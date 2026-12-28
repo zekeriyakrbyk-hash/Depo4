@@ -29,6 +29,7 @@ public sealed class Depo4Game : MonoBehaviour
     private readonly List<GameObject> bullets = new List<GameObject>();
     private readonly List<GameObject> soldiers = new List<GameObject>();
     private readonly List<CharacterMotion> characterMotions = new List<CharacterMotion>();
+    private readonly List<Transform> roadMarkings = new List<Transform>();
     private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat;
     private Material laneMat, sidewalkMat, buildingMat, windowMat, lampMat, helmetMat;
     private Material skinMat, darkMat, pantsMat, armorMat, crateEdgeMat, whiteMat;
@@ -197,8 +198,8 @@ public sealed class Depo4Game : MonoBehaviour
         for (int segment = 0; segment < 13; segment++)
         {
             float z = -8f + segment * 4.2f;
-            MakeCube("Lane divider", new Vector3(-1.6f, 0.035f, z), new Vector3(0.07f, 0.045f, 2.1f), laneMat);
-            MakeCube("Lane divider", new Vector3(1.6f, 0.035f, z), new Vector3(0.07f, 0.045f, 2.1f), laneMat);
+            roadMarkings.Add(MakeCube("Lane divider", new Vector3(-1.6f, 0.035f, z), new Vector3(0.07f, 0.045f, 2.1f), laneMat).transform);
+            roadMarkings.Add(MakeCube("Lane divider", new Vector3(1.6f, 0.035f, z), new Vector3(0.07f, 0.045f, 2.1f), laneMat).transform);
         }
 
         // Low-poly city blocks with warm lit windows and street lamps.
@@ -247,11 +248,18 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void UpdateRoad()
     {
-        GameObject road = GameObject.Find("Road");
-        if (road != null)
+        // Keep the road and buildings still; scroll the dashed lane markings
+        // toward the camera to make forward movement immediately visible.
+        float scrollSpeed = 7f;
+        const float loopLength = 54.6f;
+        for (int i = 0; i < roadMarkings.Count; i++)
         {
-            // Lane markings remain visible; subtle movement communicates forward motion.
-            road.transform.position = new Vector3(0f, -0.25f, 15f - (roadScroll % 7f) * 0.015f);
+            Transform marking = roadMarkings[i];
+            if (marking == null) continue;
+            Vector3 p = marking.position;
+            p.z -= scrollSpeed * Time.deltaTime;
+            if (p.z < -10f) p.z += loopLength;
+            marking.position = p;
         }
     }
 
@@ -394,6 +402,15 @@ public sealed class Depo4Game : MonoBehaviour
             motion.rightArm.localRotation = motion.rightArmBase * Quaternion.Euler(-swing, 0f, 12f);
             motion.leftLeg.localRotation = motion.leftLegBase * Quaternion.Euler(-swing, 0f, 0f);
             motion.rightLeg.localRotation = motion.rightLegBase * Quaternion.Euler(swing, 0f, 0f);
+
+            // Add a small running bounce to soldiers and enemies without
+            // disturbing the boss movement controller.
+            if (motion.root.name != "Giant friendly-style boss")
+            {
+                Vector3 rootPosition = motion.root.transform.position;
+                rootPosition.y = Mathf.Abs(Mathf.Sin(Time.time * 14f + motion.phase)) * 0.09f;
+                motion.root.transform.position = rootPosition;
+            }
         }
     }
 
@@ -440,7 +457,7 @@ public sealed class Depo4Game : MonoBehaviour
         GameObject z = CreateHumanoid("Friendly-style cartoon zombie", zombieMat, skinMat,
             darkMat, darkMat, false, false);
         z.transform.position = new Vector3(lane * LaneWidth, 0f, 25f);
-        targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 2.6f + wave * 0.12f });
+        targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 4.2f + wave * 0.15f });
     }
 
     private void SpawnSupplyBox(int lane, bool doubleBonus)
