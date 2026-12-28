@@ -14,7 +14,9 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current proj
 - Character limbs receive a lightweight procedural run-cycle animation; squad members are grouped as complete character roots so movement stays together.
 - Blue supply crates have metal bands, a medical-style plus marking and a distinct double-bonus badge; orange-and-white road barricades have support legs and warning beacons.
 - The boss is built as an enlarged stylized character rather than a single capsule.
-- The HUD shows wave, team size and defeated count; boss encounters include on-screen left/right controls.
+- The HUD shows wave, team size and defeated count; horde and boss gameplay both include on-screen left/right lane controls, with swipe and keyboard support.
+- Friendly squad members move between lanes; projectiles visibly travel from the squad to approaching targets, with hit timing matched to projectile travel.
+- Startup exceptions are logged and shown on-screen instead of leaving an unexplained blank scene.
 - These are procedural low-poly models built from Unity primitives and materials, not imported professional character meshes or motion-capture animations.
 
 ## Android target
