@@ -1,6 +1,6 @@
 # Subway Dash 3D
 
-Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.132** (Android versionCode **132**).
+Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.134** (Android versionCode **134**).
 
 ## Current source baseline
 - Three-lane road and a friendly squad.
@@ -34,7 +34,7 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current proj
 ## Build preparation
 Open this project in Unity 6000.7.1f1. Install Android Build Support including Android SDK & NDK Tools and OpenJDK through Unity Hub. In the Unity Editor, use **Subway Dash > Configure Android + Build AAB**. For Unity Build Automation, keep the pre-export method set to **NeonSceneSetup.Create**.
 
-The checked-in Unity `bundleVersion` and Android `versionCode` are synchronized at 1.0.132 / 132. Increase both together for the next release, after checking the latest version in Google Play Console.
+The checked-in Unity `bundleVersion` and Android `versionCode` are synchronized at 1.0.134 / 134. Increase both together for the next release, after checking the latest version in Google Play Console.
 
 A secure upload keystore must be configured privately before a signed release AAB can be produced. Never commit keystore files or passwords to this repository. See `Docs/ANDROID_SIGNING.md` for local Unity and Unity Build Automation signing steps.
 
