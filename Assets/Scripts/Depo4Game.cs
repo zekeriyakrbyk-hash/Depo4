@@ -87,16 +87,26 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void CreateWorld()
     {
-        cam = new GameObject("Main Camera").AddComponent<Camera>();
-        cam.tag = "MainCamera";
+        // Reuse the camera and light authored in Main.unity. Create safe fallbacks
+        // only when a custom scene is missing either object.
+        cam = Camera.main;
+        if (cam == null)
+        {
+            GameObject cameraObject = new GameObject("Main Camera");
+            cam = cameraObject.AddComponent<Camera>();
+            cam.tag = "MainCamera";
+        }
         cam.transform.position = new Vector3(0f, 9f, -12f);
         cam.transform.rotation = Quaternion.Euler(28f, 0f, 0f);
         cam.fieldOfView = 58f;
+
         RenderSettings.ambientLight = new Color(0.65f, 0.68f, 0.72f);
-        var light = new GameObject("Sun").AddComponent<Light>();
-        light.type = LightType.Directional;
-        light.intensity = 1.25f;
-        light.transform.rotation = Quaternion.Euler(48f, -25f, 0f);
+        Light sceneLight = FindObjectOfType<Light>();
+        if (sceneLight == null)
+            sceneLight = new GameObject("Sun").AddComponent<Light>();
+        sceneLight.type = LightType.Directional;
+        sceneLight.intensity = 1.25f;
+        sceneLight.transform.rotation = Quaternion.Euler(48f, -25f, 0f);
 
         MakeCube("Road", new Vector3(0f, -0.25f, 15f), new Vector3(10.5f, 0.5f, 45f), roadMat);
         for (int i = -1; i <= 1; i++)
