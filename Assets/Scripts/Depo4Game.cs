@@ -40,6 +40,9 @@ public sealed class Depo4Game : MonoBehaviour
     private int bossLane = 1;
     private Vector2 dragStart;
     private bool dragging;
+    private int playerLane;
+    private string startupError;
+    private readonly Dictionary<GameObject, Transform> bulletTargets = new Dictionary<GameObject, Transform>();
     private string status = "ZOMBİ İSTİLASI";
     private const float LaneWidth = 3.2f;
 
@@ -52,22 +55,33 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void Start()
     {
-        Screen.orientation = ScreenOrientation.Portrait;
-        Screen.autorotateToPortrait = true;
-        Screen.autorotateToPortraitUpsideDown = false;
-        Screen.autorotateToLandscapeLeft = false;
-        Screen.autorotateToLandscapeRight = false;
-        Application.targetFrameRate = 60;
-        CreateMaterials();
-        CreateWorld();
-        RefreshSoldiers();
-        BeginWave();
+        try
+        {
+            Screen.orientation = ScreenOrientation.Portrait;
+            Screen.autorotateToPortrait = true;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = false;
+            Screen.autorotateToLandscapeRight = false;
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            CreateMaterials();
+            CreateWorld();
+            RefreshSoldiers();
+            BeginWave();
+            Debug.Log("[Depo4] Startup completed successfully.");
+        }
+        catch (System.Exception ex)
+        {
+            startupError = ex.GetType().Name + ": " + ex.Message;
+            Debug.LogError("[Depo4] Startup failed: " + ex);
+        }
     }
 
     private void Update()
     {
-        if (phase == Phase.GameOver || phase == Phase.Victory) return;
+        if (!string.IsNullOrEmpty(startupError) || phase == Phase.GameOver || phase == Phase.Victory) return;
         HandleInput();
+        UpdateSquadMovement();
         roadScroll += Time.deltaTime * 7f;
         UpdateRoad();
         UpdateTargets();
@@ -104,10 +118,13 @@ public sealed class Depo4Game : MonoBehaviour
 
     private Material MakeMat(Color c)
     {
-        Shader shader = Shader.Find("Standard");
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) shader = Shader.Find("Unlit/Color");
         if (shader == null) shader = Shader.Find("Sprites/Default");
+        if (shader == null) shader = Shader.Find("Hidden/InternalErrorShader");
+        if (shader == null) throw new System.InvalidOperationException("Unity could not find a supported 3D shader.");
         Material m = new Material(shader);
         m.color = c;
         return m;
@@ -124,9 +141,15 @@ public sealed class Depo4Game : MonoBehaviour
             cam = cameraObject.AddComponent<Camera>();
             cam.tag = "MainCamera";
         }
-        cam.transform.position = new Vector3(0f, 9f, -12f);
-        cam.transform.rotation = Quaternion.Euler(28f, 0f, 0f);
-        cam.fieldOfView = 58f;
+        cam.enabled = true;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.42f, 0.62f, 0.82f, 1f);
+        cam.cullingMask = ~0;
+        cam.nearClipPlane = 0.1f;
+        cam.farClipPlane = 200f;
+        cam.fieldOfView = 62f;
+        cam.transform.position = new Vector3(0f, 11f, -17f);
+        cam.transform.LookAt(new Vector3(0f, 1f, 11f));
 
         RenderSettings.ambientLight = new Color(0.65f, 0.68f, 0.72f);
         Light sceneLight = FindObjectOfType<Light>();
@@ -209,7 +232,7 @@ public sealed class Depo4Game : MonoBehaviour
         int shown = Mathf.Min(soldierCount, 21);
         for (int i = 0; i < shown; i++)
         {
-            float x = ((i % 5) - 2) * 0.82f;
+            float x = playerLane * LaneWidth + ((i % 5) - 2) * 0.58f;
             float z = -0.25f - (i / 5) * 0.78f;
             GameObject soldier = CreateHumanoid("Friendly soldier", soldierMat, skinMat,
                 helmetMat, pantsMat, true, false);
@@ -458,23 +481,40 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void HandleInput()
     {
-        if (phase != Phase.Boss) return;
-        if (Input.GetMouseButtonDown(0)) { dragging = true; dragStart = Input.mousePosition; }
-        if (Input.GetMouseButton(0) && dragging)
-        {
-            float dx = Input.mousePosition.x - dragStart.x;
-            if (Mathf.Abs(dx) > 35f)
-            {
-                bossLane = Mathf.Clamp(bossLane + (dx > 0 ? 1 : -1), -1, 1);
-                dragStart = Input.mousePosition;
-            }
-        }
-        if (Input.GetMouseButtonUp(0)) dragging = false;
+        if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) ChangeLane(-1);
+        if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) ChangeLane(1);
         if (Input.touchCount > 0)
         {
-            Touch t = Input.GetTouch(0);
-            if (t.phase == TouchPhase.Moved)
-                bossLane = Mathf.Clamp(bossLane + (t.deltaPosition.x > 0 ? 1 : -1), -1, 1);
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Ended && Mathf.Abs(touch.deltaPosition.x) > 35f)
+                ChangeLane(touch.deltaPosition.x > 0f ? 1 : -1);
+            return;
+        }
+        if (Input.GetMouseButtonDown(0)) { dragging = true; dragStart = Input.mousePosition; }
+        if (Input.GetMouseButtonUp(0) && dragging)
+        {
+            float dx = Input.mousePosition.x - dragStart.x;
+            if (Mathf.Abs(dx) > 35f) ChangeLane(dx > 0f ? 1 : -1);
+            dragging = false;
+        }
+    }
+
+    private void ChangeLane(int direction)
+    {
+        if (phase == Phase.Boss) bossLane = Mathf.Clamp(bossLane + direction, -1, 1);
+        else playerLane = Mathf.Clamp(playerLane + direction, -1, 1);
+    }
+
+    private void UpdateSquadMovement()
+    {
+        if (phase != Phase.Horde) return;
+        for (int i = 0; i < soldiers.Count; i++)
+        {
+            if (soldiers[i] == null) continue;
+            Vector3 p = soldiers[i].transform.position;
+            float offset = ((i % 5) - 2) * 0.58f;
+            p.x = Mathf.Lerp(p.x, playerLane * LaneWidth + offset, Time.deltaTime * 10f);
+            soldiers[i].transform.position = p;
         }
     }
 
@@ -508,19 +548,21 @@ public sealed class Depo4Game : MonoBehaviour
         if (target == null) return;
         GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         bullet.name = "Player bullet";
-        bullet.transform.position = new Vector3(target.go.transform.position.x, 1.1f, -0.1f);
-        bullet.transform.localScale = Vector3.one * 0.18f;
+        Vector3 origin = soldiers.Count > 0 && soldiers[0] != null
+            ? soldiers[0].transform.position + new Vector3(0f, 1.25f, 0.65f)
+            : new Vector3(playerLane * LaneWidth, 1.1f, 0f);
+        bullet.transform.position = origin;
+        bullet.transform.localScale = Vector3.one * 0.2f;
         bullet.GetComponent<Renderer>().material = bulletMat;
         bullets.Add(bullet);
-        bullet.SendMessage("SetTarget", target.go, SendMessageOptions.DontRequireReceiver);
-        // Resolve hits in a deterministic short travel time.
-        StartCoroutine(HitAfterDelay(target, bullet, 0.28f));
+        bulletTargets[bullet] = target.go.transform;
+        StartCoroutine(HitAfterDelay(target, bullet, 0.32f));
     }
 
     private System.Collections.IEnumerator HitAfterDelay(Target target, GameObject bullet, float delay)
     {
         yield return new WaitForSeconds(delay);
-        if (bullet != null) { bullets.Remove(bullet); Destroy(bullet); }
+        if (bullet != null) { bullets.Remove(bullet); bulletTargets.Remove(bullet); Destroy(bullet); }
         if (target == null || target.go == null || !targets.Contains(target)) yield break;
         target.hp--;
         if (target.boss) bossHp = target.hp;
@@ -536,7 +578,19 @@ public sealed class Depo4Game : MonoBehaviour
         }
     }
 
-    private void UpdateBullets() { }
+    private void UpdateBullets()
+    {
+        for (int i = bullets.Count - 1; i >= 0; i--)
+        {
+            GameObject bullet = bullets[i];
+            if (bullet == null) { bullets.RemoveAt(i); continue; }
+            Transform target;
+            if (!bulletTargets.TryGetValue(bullet, out target) || target == null) continue;
+            bullet.transform.position = Vector3.MoveTowards(bullet.transform.position,
+                target.position + Vector3.up * 1.1f, Time.deltaTime * 55f);
+            bullet.transform.Rotate(Vector3.up, 540f * Time.deltaTime, Space.Self);
+        }
+    }
 
     private void LoseSoldier()
     {
@@ -548,6 +602,17 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void OnGUI()
     {
+        if (!string.IsNullOrEmpty(startupError))
+        {
+            GUIStyle errorStyle = new GUIStyle(GUI.skin.label);
+            errorStyle.fontSize = Mathf.Max(16, Screen.width / 24);
+            errorStyle.normal.textColor = Color.white;
+            errorStyle.wordWrap = true;
+            GUI.Box(new Rect(12f, 12f, Screen.width - 24f, Screen.height - 24f), GUIContent.none);
+            GUI.Label(new Rect(24f, 28f, Screen.width - 48f, Screen.height - 56f),
+                "OYUN BAŞLATILAMADI\n\n" + startupError + "\n\nUnity Console'a hata kaydedildi.", errorStyle);
+            return;
+        }
         // This project currently draws its HUD with IMGUI (OnGUI), not a Canvas.
         // Use a width-based scale and safe margins so portrait phone screens do not overlap.
         float scale = Mathf.Clamp(Screen.width / 420f, 0.78f, 1.35f);
@@ -579,17 +644,18 @@ public sealed class Depo4Game : MonoBehaviour
         GUI.Label(new Rect(margin, top + 42f * scale, contentWidth, 32f * scale),
             "TAKIM: " + soldierCount + "    BÖLÜM: " + wave + "    ETKİSİZ: " + zombiesDefeated, infoStyle);
 
-        if (phase == Phase.Boss)
+        if (phase == Phase.Boss || phase == Phase.Horde)
         {
-            GUI.Label(new Rect(margin, top + 78f * scale, contentWidth, 42f * scale),
-                "DEV YARATIK CANI: " + bossHp + " / " + bossMaxHp, infoStyle);
+            if (phase == Phase.Boss)
+                GUI.Label(new Rect(margin, top + 78f * scale, contentWidth, 42f * scale),
+                    "DEV YARATIK CANI: " + bossHp + " / " + bossMaxHp, infoStyle);
             float controlWidth = Mathf.Min(132f * scale, (contentWidth - 18f * scale) * 0.5f);
-            float controlY = Screen.height - 68f * scale;
-            if (GUI.Button(new Rect(margin, controlY, controlWidth, 52f * scale), "SOL"))
-                bossLane = Mathf.Max(-1, bossLane - 1);
+            float controlY = Screen.height - 76f * scale;
+            if (GUI.Button(new Rect(margin, controlY, controlWidth, 58f * scale), "SOL"))
+                ChangeLane(-1);
             if (GUI.Button(new Rect(Screen.width - margin - controlWidth, controlY,
-                    controlWidth, 52f * scale), "SAĞ"))
-                bossLane = Mathf.Min(1, bossLane + 1);
+                    controlWidth, 58f * scale), "SAĞ"))
+                ChangeLane(1);
         }
 
         if (phase == Phase.GameOver)
