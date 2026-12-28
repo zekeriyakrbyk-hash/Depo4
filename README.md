@@ -1,6 +1,6 @@
 # Subway Dash 3D
 
-Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.126** (Android versionCode **126**).
+Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.128** (Android versionCode **128**).
 
 ## Current source baseline
 - Three-lane road and a friendly squad.
@@ -9,7 +9,11 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current proj
 - Road obstacles and zombies can reduce the squad when they reach it.
 - A giant boss ends each horde. Boss health scales by wave: 1,000, 2,000, 3,000, 4,000...
 - Boss encounter supports left/right lane movement while automatic fire continues.
-- Current visuals are runtime-generated primitive placeholders, not final character models or animations.
+- Runtime visuals include a three-lane road with dashed dividers, sidewalks, road edges, low-poly city buildings, lit windows and street lamps.
+- The friendly squad has visible body, head, helmet and equipment placeholders; zombies have visible body/head placeholders.
+- Blue supply crates, orange road barriers, warning trim, automatic-fire effects and boss encounter visuals are generated during play.
+- The HUD shows wave, team size and defeated count; boss encounters include on-screen left/right controls.
+- These are lightweight primitive placeholders, not final character models, textures or custom animations.
 
 ## Android target
 - App name: Subway Dash 3D
