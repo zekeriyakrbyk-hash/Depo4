@@ -34,7 +34,7 @@ public sealed class MobileDistanceLod : MonoBehaviour
     private void ApplyState(bool high, bool low)
     {
         SetRenderers(highDetailRenderers, high);
-        SetRenderers(lowDetailRenderers, low);
+        SetRenderers(lowDetailRenderers, low);\n        SetRenderers(alwaysRenderers, high || low);
         lastHigh = high;
         lastLow = low;
         lastVisible = high || low;
