@@ -642,7 +642,7 @@ public sealed class Depo4Game : MonoBehaviour
         GameObject z = CreateHumanoid("Friendly-style cartoon zombie", zombieMat, skinMat,
             darkMat, darkMat, false, false);
         z.transform.position = new Vector3(lane * LaneWidth, 0f, 18f);
-        targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 4.2f + wave * 0.15f });
+        targets.Add(new Target { go = z, hp = 1, lane = lane, speed = 4.2f + wave * 0.15f });
     }
 
     private void SpawnSupplyBox(int lane, bool doubleBonus)
@@ -900,19 +900,7 @@ public sealed class Depo4Game : MonoBehaviour
                 {
                     int damage = bulletDamage.ContainsKey(bullet) ? bulletDamage[bullet] : 1;
                     for (int d = 0; d < damage && targets.Contains(target); d++) ApplyTargetHit(target);
-                    // Heavy rounds create a small arcade-style blast that can damage nearby targets.
-                    if (damage >= 3)
-                    {
-                        for (int k = targets.Count - 1; k >= 0; k--)
-                        {
-                            Target nearby = targets[k];
-                            if (nearby == target || nearby.go == null || nearby.hp >= 999999) continue;
-                            if (Mathf.Abs(nearby.go.transform.position.z - bullet.transform.position.z) < 1.8f &&
-                                Mathf.Abs(nearby.go.transform.position.x - bullet.transform.position.x) < LaneWidth * 1.25f)
-                                ApplyTargetHit(nearby);
-                        }
-                    }
-                    hit = true;
+                    // One projectile resolves against one target only; no splash damage.\n                    hit = true;
                     break;
                 }
             }
@@ -954,9 +942,40 @@ public sealed class Depo4Game : MonoBehaviour
             else if (target.boss) { wave++; status = "BOSS YENİLDİ"; }
             else zombiesDefeated++;
             targets.Remove(target);
-            Destroy(target.go);
+            if (!target.boss && !target.box && !target.obstacle)
+                StartCoroutine(PlayZombieDefeat(target.go));
+            else
+                Destroy(target.go);
             if (target.boss) { phase = Phase.Horde; BeginWave(); }
         }
+    }
+
+    private System.Collections.IEnumerator PlayZombieDefeat(GameObject zombie)
+    {
+        if (zombie == null) yield break;
+        Renderer[] renderers = zombie.GetComponentsInChildren<Renderer>();
+        Color[] startColors = new Color[renderers.Length];
+        for (int i = 0; i < renderers.Length; i++)
+            if (renderers[i] != null) startColors[i] = renderers[i].material.color;
+
+        Vector3 startScale = zombie.transform.localScale;
+        const float duration = 0.22f;
+        float elapsed = 0f;
+        while (elapsed < duration && zombie != null)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            zombie.transform.localScale = Vector3.Lerp(startScale, startScale * 0.08f, t);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] == null) continue;
+                Color c = startColors[i];
+                c.a = 1f - t;
+                renderers[i].material.color = c;
+            }
+            yield return null;
+        }
+        if (zombie != null) Destroy(zombie);
     }
 
     private void LoseSoldier()
