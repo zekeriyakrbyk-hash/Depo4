@@ -359,7 +359,8 @@ public sealed class Depo4Game : MonoBehaviour
         details.Remove(shellRenderer);
         MobileDistanceLod lod = root.AddComponent<MobileDistanceLod>();
         lod.highDetailRenderers = details.ToArray();
-        lod.lowDetailRenderers = new Renderer[] { shellRenderer };
+        lod.alwaysRenderers = new Renderer[] { shellRenderer };
+        lod.lowDetailRenderers = new Renderer[0];
         lod.lowDetailDistance = 36f;
         lod.cullDistance = 145f;
         lod.targetCamera = cam;
