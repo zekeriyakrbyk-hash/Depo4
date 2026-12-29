@@ -1,0 +1,14 @@
+// Android Gradle repositories for Google Play Games Services v2 and other dependencies.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
