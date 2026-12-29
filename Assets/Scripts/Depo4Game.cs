@@ -633,15 +633,27 @@ public sealed class Depo4Game : MonoBehaviour
             Target t = targets[i];
             if (t.go == null) { targets.RemoveAt(i); continue; }
             if (t.boss) continue;
-            t.go.transform.position += Vector3.back * t.speed * Time.deltaTime;
-            if (t.go.transform.position.z <= 1.1f)
+            Vector3 targetPosition = t.go.transform.position;
+            targetPosition.z -= t.speed * Time.deltaTime;
+
+            // Only zombies actively steer toward the soldier's current lane.
+            // Boxes and barriers keep their own lane so the player can dodge them.
+            if (!t.box && !t.obstacle)
             {
-                // Damage is applied only when the target reaches the player's lane.
-                if (t.lane == playerLane && (t.obstacle || (!t.box && t.hp < 999999)))
+                float playerX = playerLane * LaneWidth;
+                targetPosition.x = Mathf.MoveTowards(targetPosition.x, playerX, 2.8f * Time.deltaTime);
+                t.lane = Mathf.RoundToInt(targetPosition.x / LaneWidth);
+            }
+            t.go.transform.position = targetPosition;
+
+            if (targetPosition.z <= 1.1f)
+            {
+                bool sameLaneCollision = Mathf.Abs(targetPosition.x - playerLane * LaneWidth) <= LaneWidth * 0.45f;
+                if (sameLaneCollision && (t.obstacle || (!t.box && t.hp < 999999)))
                 {
                     LoseSoldier();
                     if (!t.obstacle) zombiesDefeated++;
-                    status = t.obstacle ? "ENGELE ÇARPTIN - TAKIM HASAR ALDI" : "DÜŞMAN ÇARPMASI - TAKIM HASAR ALDI";
+                    status = t.obstacle ? "ENGELE ÇARPTIN - 1 ASKER KAYBEDİLDİ" : "CANAVAR ÇARPMASI - 1 ASKER KAYBEDİLDİ";
                 }
                 Destroy(t.go); targets.RemoveAt(i);
             }
