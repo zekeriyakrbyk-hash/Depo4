@@ -45,7 +45,10 @@ public sealed class Depo4Game : MonoBehaviour
     private Depo4AdMob adMob;
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
-    private float spawnTimer, fireTimer, wavePause, bossAttackTimer, bossAttackLane;
+    private float spawnTimer, fireTimer, wavePause, bossAttackTimer;
+    private int bossAttackLane = 0;
+    // 0=approach, 1=telegraph, 2=charge, 3=retreat
+    private int bossAttackStage;
     private float roadScroll;
     private int bossLane = 1;
     private Vector2 dragStart;
@@ -115,6 +118,7 @@ public sealed class Depo4Game : MonoBehaviour
 
         HandleInput();
         UpdateSquadMovement();
+        AnimateCharacters();
         roadScroll += Time.deltaTime * 7f;
         UpdateRoad();
         UpdateTargets();
@@ -586,10 +590,21 @@ public sealed class Depo4Game : MonoBehaviour
                 continue;
             }
             float swing = Mathf.Sin(Time.time * 7f + motion.phase) * 28f;
-            motion.leftArm.localRotation = motion.leftArmBase * Quaternion.Euler(swing, 0f, -12f);
-            motion.rightArm.localRotation = motion.rightArmBase * Quaternion.Euler(-swing, 0f, 12f);
-            motion.leftLeg.localRotation = motion.leftLegBase * Quaternion.Euler(-swing, 0f, 0f);
-            motion.rightLeg.localRotation = motion.rightLegBase * Quaternion.Euler(swing, 0f, 0f);
+            if (motion.root.name == "Giant friendly-style boss")
+            {
+                float armPose = bossAttackStage == 1 ? -72f : (bossAttackStage == 2 ? 58f : 0f);
+                motion.leftArm.localRotation = motion.leftArmBase * Quaternion.Euler(armPose, 0f, -24f);
+                motion.rightArm.localRotation = motion.rightArmBase * Quaternion.Euler(armPose, 0f, 24f);
+                motion.leftLeg.localRotation = motion.leftLegBase * Quaternion.Euler(bossAttackStage == 2 ? -24f : 0f, 0f, 0f);
+                motion.rightLeg.localRotation = motion.rightLegBase * Quaternion.Euler(bossAttackStage == 2 ? 24f : 0f, 0f, 0f);
+            }
+            else
+            {
+                motion.leftArm.localRotation = motion.leftArmBase * Quaternion.Euler(swing, 0f, -12f);
+                motion.rightArm.localRotation = motion.rightArmBase * Quaternion.Euler(-swing, 0f, 12f);
+                motion.leftLeg.localRotation = motion.leftLegBase * Quaternion.Euler(-swing, 0f, 0f);
+                motion.rightLeg.localRotation = motion.rightLegBase * Quaternion.Euler(swing, 0f, 0f);
+            }
 
             // Add a small running bounce to soldiers and enemies without
             // disturbing the boss movement controller.
@@ -772,46 +787,88 @@ public sealed class Depo4Game : MonoBehaviour
         phase = Phase.Boss;
         bossMaxHp = wave * 1000;
         bossHp = bossMaxHp;
-        bossLane = 1;
-        bossAttackTimer = 2f;
+        bossLane = 0;
+        bossAttackLane = 0;
+        bossAttackStage = 0;
+        bossAttackTimer = 1.4f;
         GameObject b = CreateHumanoid("Giant friendly-style boss", bossMat, skinMat,
             bossMat, darkMat, false, true);
-        b.transform.position = new Vector3(0f, 0f, 25f);
-        targets.Add(new Target { go = b, hp = bossHp, lane = 0, speed = 1.35f, boss = true });
-        status = "DEV YARATIK";
+        b.transform.position = new Vector3(0f, 0f, 23f);
+        targets.Add(new Target { go = b, hp = bossHp, lane = bossLane, speed = 1.35f, boss = true });
+        status = "BÖLÜM SONU CANAVARI GELİYOR!";
     }
 
     private void UpdateBoss()
     {
-        bossAttackTimer -= Time.deltaTime;
         Target boss = targets.Find(t => t.boss);
-        if (boss == null) return;
-        if (bossAttackTimer <= 0f)
+        if (boss == null || boss.go == null) return;
+        Vector3 p = boss.go.transform.position;
+        float dt = Time.deltaTime;
+        bossAttackTimer -= dt;
+
+        // Separate approach, warning, charge and retreat phases.
+        if (bossAttackStage == 0)
         {
-            bossAttackLane = Random.Range(-1, 2);
-            bossAttackTimer = 2.3f;
-            status = "SALDIRI! ŞERİT DEĞİŞTİR";
+            p.z = Mathf.MoveTowards(p.z, 14f, 3.2f * dt);
+            if (p.z <= 14.05f && bossAttackTimer <= 0f)
+            {
+                bossAttackLane = Random.Range(-1, 2);
+                bossLane = bossAttackLane;
+                bossAttackStage = 1;
+                bossAttackTimer = 0.95f;
+                status = bossAttackLane < 0 ? "DİKKAT! SOL ŞERİDE SALDIRACAK!" :
+                    (bossAttackLane > 0 ? "DİKKAT! SAĞ ŞERİDE SALDIRACAK!" : "DİKKAT! ORTA ŞERİDE SALDIRACAK!");
+            }
         }
-        boss.go.transform.position = Vector3.MoveTowards(boss.go.transform.position,
-            new Vector3(bossAttackLane * LaneWidth, 1.8f, 1.5f), Time.deltaTime * 5.5f);
-        // Keep the squad under direct touch control during the boss encounter too.
+        else if (bossAttackStage == 1)
+        {
+            p.z = Mathf.MoveTowards(p.z, 8.5f, 5.5f * dt);
+            if (bossAttackTimer <= 0f)
+            {
+                bossAttackStage = 2;
+                status = "CANAVAR SALDIRIYOR!";
+            }
+        }
+        else if (bossAttackStage == 2)
+        {
+            p.z = Mathf.MoveTowards(p.z, -0.8f, 19f * dt);
+            if (p.z <= -0.75f)
+            {
+                if (playerLane == bossAttackLane && soldierCount > 0)
+                {
+                    LoseSoldier();
+                    status = "CANAVAR SALDIRISI! 1 ASKER KAYBEDİLDİ";
+                }
+                else status = "SALDIRIDAN KAÇTIN!";
+                bossAttackStage = 3;
+            }
+        }
+        else
+        {
+            p.z = Mathf.MoveTowards(p.z, 23f, 10f * dt);
+            if (p.z >= 22.95f)
+            {
+                bossAttackStage = 0;
+                bossAttackTimer = 1.15f;
+                bossLane = 0;
+            }
+        }
+
+        p.x = Mathf.MoveTowards(p.x, bossLane * LaneWidth, 8f * dt);
+        p.y = 0f;
+        boss.go.transform.position = p;
+        boss.lane = bossLane;
+
+        // Maintain a readable five-column squad formation during boss combat.
         for (int i = 0; i < soldiers.Count; i++)
         {
             if (soldiers[i] == null) continue;
-            Vector3 p = soldiers[i].transform.position;
-            float offset = (i % 2 == 0) ? 0f : 0.28f;
-            p.x = Mathf.Lerp(p.x, playerLane * LaneWidth + offset, Time.deltaTime * 8f);
-            soldiers[i].transform.position = p;
-        }
-        if (boss.go.transform.position.z <= 1.7f)
-        {
-            // A boss hit costs exactly one soldier only if the player is in its lane.
-            if (playerLane == Mathf.RoundToInt(bossAttackLane))
-            {
-                LoseSoldier();
-                status = "CANAVAR ÇARPMASI - 1 ASKER KAYBEDİLDİ";
-            }
-            boss.go.transform.position = new Vector3(0f, 1.8f, 25f);
+            Vector3 soldierPosition = soldiers[i].transform.position;
+            float formationOffset = ((i % 5) - 2) * 0.58f;
+            soldierPosition.x = Mathf.Lerp(soldierPosition.x,
+                playerLane * LaneWidth + formationOffset, dt * 10f);
+            soldierPosition.y = 0f;
+            soldiers[i].transform.position = soldierPosition;
         }
     }
 
@@ -861,8 +918,7 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void ChangeLane(int direction)
     {
-        if (phase == Phase.Boss) bossLane = Mathf.Clamp(bossLane + direction, -1, 1);
-        else playerLane = Mathf.Clamp(playerLane + direction, -1, 1);
+        playerLane = Mathf.Clamp(playerLane + direction, -1, 1);
     }
 
     private void UpdateSquadMovement()
