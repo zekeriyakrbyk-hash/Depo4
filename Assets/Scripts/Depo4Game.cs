@@ -21,12 +21,15 @@ public sealed class Depo4Game : MonoBehaviour
         public bool box;
         public bool obstacle;
         public bool multiplier;
+        public int weaponPickupTier;
         public float speed;
         public float hitTimer;
     }
 
     private readonly List<Target> targets = new List<Target>();
     private readonly List<GameObject> bullets = new List<GameObject>();
+    private readonly Dictionary<GameObject, int> bulletDamage = new Dictionary<GameObject, int>();
+    private int weaponTier;
     private readonly List<GameObject> soldiers = new List<GameObject>();
     private readonly List<CharacterMotion> characterMotions = new List<CharacterMotion>();
     private readonly List<Transform> roadMarkings = new List<Transform>();
@@ -458,7 +461,12 @@ public sealed class Depo4Game : MonoBehaviour
             zombiesSpawned++;
             spawnTimer = Mathf.Max(0.42f, 1.35f - wave * 0.08f);
             if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(-1, 2), zombiesSpawned % 8 == 0);
-            if (zombiesSpawned % 5 == 0) SpawnObstacle(Random.Range(-1, 2));
+            if (zombiesSpawned % 5 == 0)
+            {
+                int upgradeTier = wave >= 3 ? 2 : (wave >= 2 ? 1 : 1);
+                if (zombiesSpawned >= count - 2) upgradeTier = Mathf.Min(3, upgradeTier + 1);
+                SpawnObstacle(Random.Range(-1, 2), upgradeTier);
+            }
         }
         if (zombiesDefeated >= count && targets.Find(t => !t.boss && !t.box) == null)
         {
@@ -495,7 +503,7 @@ public sealed class Depo4Game : MonoBehaviour
         targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
     }
 
-    private void SpawnObstacle(int lane)
+    private void SpawnObstacle(int lane, int upgradeTier)
     {
         GameObject obstacle = new GameObject("Orange and white road barricade");
         obstacle.transform.position = new Vector3(lane * LaneWidth, 0f, 22f);
@@ -511,8 +519,15 @@ public sealed class Depo4Game : MonoBehaviour
             new Vector3(0.72f, 0.38f, 0f), new Vector3(0.24f, 0.82f, 0.3f), darkMat);
         CreatePart(obstacle.transform, PrimitiveType.Cube, "Warning beacon",
             new Vector3(0f, 1.18f, 0f), new Vector3(0.24f, 0.18f, 0.24f), windowMat);
+        // A visible weapon pickup sits on the barricade; breaking it unlocks the upgrade.
+        Material pickupMat = upgradeTier >= 3 ? MakeMat(new Color(1f, 0.28f, 0.12f)) :
+            (upgradeTier == 2 ? MakeMat(new Color(0.95f, 0.72f, 0.12f)) : MakeMat(new Color(0.2f, 0.95f, 0.9f)));
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Weapon upgrade display", new Vector3(0f, 1.48f, 0f),
+            new Vector3(upgradeTier >= 2 ? 0.85f : 0.58f, 0.22f, 0.28f), pickupMat);
+        CreatePart(obstacle.transform, PrimitiveType.Cylinder, "Weapon barrel display", new Vector3(0f, 1.48f, 0.24f),
+            new Vector3(0.13f, 0.34f, 0.13f), darkMat);
         // Barricades have five hit points and break after five direct shots.
-        targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true });
+        targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true, weaponPickupTier = upgradeTier });
     }
 
     private void BeginBoss()
@@ -662,13 +677,20 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void FireAtTarget()
     {
-        // Continuous fire travels straight forward in the current lane; it never homes in.
-        GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        bullet.name = "Straight forward player bullet";
-        bullet.transform.position = new Vector3(playerLane * LaneWidth, 1.1f, 0.75f);
-        bullet.transform.localScale = Vector3.one * 0.2f;
-        bullet.GetComponent<Renderer>().material = bulletMat;
-        bullets.Add(bullet);
+        // Weapon upgrades change the straight-ahead firing pattern, never homing.
+        int shots = weaponTier == 1 ? 2 : 1;
+        for (int i = 0; i < shots; i++)
+        {
+            float side = shots == 2 ? (i == 0 ? -0.28f : 0.28f) : 0f;
+            GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            bullet.name = weaponTier >= 2 ? "Heavy explosive game projectile" : "Straight forward player bullet";
+            bullet.transform.position = new Vector3(playerLane * LaneWidth + side, 1.1f, 0.75f);
+            float size = weaponTier >= 2 ? 0.38f : 0.2f;
+            bullet.transform.localScale = Vector3.one * size;
+            bullet.GetComponent<Renderer>().material = weaponTier >= 2 ? obstacleMat : bulletMat;
+            bullets.Add(bullet);
+            bulletDamage[bullet] = weaponTier >= 2 ? 3 : 1;
+        }
     }
 
     private System.Collections.IEnumerator HitAfterDelay(Target target, GameObject bullet, float delay)
@@ -691,10 +713,24 @@ public sealed class Depo4Game : MonoBehaviour
             for (int j = targets.Count - 1; j >= 0; j--)
             {
                 Target target = targets[j];
-                if (target.go == null || target.lane != playerLane || target.hp >= 999999) continue;
+                int bulletLane = Mathf.RoundToInt(bullet.transform.position.x / LaneWidth);
+                if (target.go == null || target.lane != bulletLane || target.hp >= 999999) continue;
                 if (Mathf.Abs(target.go.transform.position.z - bullet.transform.position.z) <= 0.65f)
                 {
-                    ApplyTargetHit(target);
+                    int damage = bulletDamage.ContainsKey(bullet) ? bulletDamage[bullet] : 1;
+                    for (int d = 0; d < damage && targets.Contains(target); d++) ApplyTargetHit(target);
+                    // Heavy rounds create a small arcade-style blast that can damage nearby targets.
+                    if (damage >= 3)
+                    {
+                        for (int k = targets.Count - 1; k >= 0; k--)
+                        {
+                            Target nearby = targets[k];
+                            if (nearby == target || nearby.go == null || nearby.hp >= 999999) continue;
+                            if (Mathf.Abs(nearby.go.transform.position.z - bullet.transform.position.z) < 1.8f &&
+                                Mathf.Abs(nearby.go.transform.position.x - bullet.transform.position.x) < LaneWidth * 1.25f)
+                                ApplyTargetHit(nearby);
+                        }
+                    }
                     hit = true;
                     break;
                 }
@@ -702,6 +738,7 @@ public sealed class Depo4Game : MonoBehaviour
             if (hit || bullet.transform.position.z > 26f)
             {
                 bullets.RemoveAt(i);
+                bulletDamage.Remove(bullet);
                 Destroy(bullet);
             }
         }
@@ -727,7 +764,11 @@ public sealed class Depo4Game : MonoBehaviour
         if (target.hp <= 0)
         {
             if (target.box) status = "TAKVİYE KUTUSU KIRILDI";
-            else if (target.obstacle) status = "ENGEL KIRILDI";
+            else if (target.obstacle)
+            {
+                status = "SİLAH YÜKSELTİLDİ! SEVİYE " + target.weaponPickupTier;
+                weaponTier = Mathf.Max(weaponTier, target.weaponPickupTier);
+            }
             else if (target.boss) { wave++; status = "BOSS YENİLDİ"; }
             else zombiesDefeated++;
             targets.Remove(target);
