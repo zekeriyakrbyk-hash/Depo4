@@ -39,6 +39,7 @@ public sealed class Depo4Game : MonoBehaviour
     private Material weaponMetalMat, weaponAccentMat, weaponGlowMat;
     private Material buildingTrimMat, buildingFrameMat;
     private Camera cam;
+    private Depo4AdMob adMob;
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
     private float spawnTimer, fireTimer, wavePause, bossAttackTimer, bossAttackLane;
@@ -73,7 +74,8 @@ public sealed class Depo4Game : MonoBehaviour
             Screen.autorotateToLandscapeRight = false;
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
-            GetComponent<Depo4AdMob>() ?? gameObject.AddComponent<Depo4AdMob>();
+            adMob = GetComponent<Depo4AdMob>();
+            if (adMob == null) adMob = gameObject.AddComponent<Depo4AdMob>();
             CreateMaterials();
             CreateWorld();
             RefreshSoldiers();
@@ -915,7 +917,7 @@ public sealed class Depo4Game : MonoBehaviour
         if (soldierCount <= 0) return;
         soldierCount--;
         RefreshSoldiers();
-        if (soldierCount <= 0) { phase = Phase.GameOver; status = "TAKIM YENİLDİ"; GetComponent<Depo4AdMob>()?.ShowGameOverAd(); }
+        if (soldierCount <= 0) { phase = Phase.GameOver; status = "TAKIM YENİLDİ"; adMob?.ShowGameOverAd(); }
     }
 
     private void OnGUI()
