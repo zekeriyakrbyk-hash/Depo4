@@ -5,6 +5,7 @@ public sealed class MobileDistanceLod : MonoBehaviour
 {
     public Renderer[] highDetailRenderers;
     public Renderer[] lowDetailRenderers;
+    public Renderer[] alwaysRenderers;
     public Camera targetCamera;
     public float lowDetailDistance = 34f;
     public float cullDistance = 105f;
@@ -34,7 +35,8 @@ public sealed class MobileDistanceLod : MonoBehaviour
     private void ApplyState(bool high, bool low)
     {
         SetRenderers(highDetailRenderers, high);
-        SetRenderers(lowDetailRenderers, low);\n        SetRenderers(alwaysRenderers, high || low);
+        SetRenderers(lowDetailRenderers, low);
+        SetRenderers(alwaysRenderers, high || low);
         lastHigh = high;
         lastLow = low;
         lastVisible = high || low;
