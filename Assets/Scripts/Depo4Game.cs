@@ -47,8 +47,9 @@ public sealed class Depo4Game : MonoBehaviour
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
     private float spawnTimer, fireTimer, wavePause, bossAttackTimer;
     private int bossAttackLane = 0;
-    // 0=approach, 1=telegraph, 2=charge, 3=retreat
+    // 0=approach, 1=telegraph, 2=attack, 3=recovery
     private int bossAttackStage;
+    private GameObject bossWarning;
     private float roadScroll;
     private int bossLane = 1;
     private Vector2 dragStart;
@@ -126,7 +127,7 @@ public sealed class Depo4Game : MonoBehaviour
         if (phase == Phase.Horde) UpdateHorde();
         else if (phase == Phase.Boss) UpdateBoss();
         fireTimer -= Time.deltaTime;
-        if (fireTimer <= 0f) { FireAtTarget(); fireTimer = 0.22f; }
+        if (fireTimer <= 0f) { FireAtTarget(); fireTimer = 0.34f; }
     }
 
     private void CreateMaterials()
@@ -135,12 +136,13 @@ public sealed class Depo4Game : MonoBehaviour
         roadMat.mainTexture = CreateGrainTexture(160, 160, new Color(0.57f, 0.56f, 0.52f), 0.20f, 17);
         roadMat.mainTextureScale = new Vector2(5f, 24f);
         if (roadMat.HasProperty("_Smoothness")) roadMat.SetFloat("_Smoothness", 0.08f);
-        soldierMat = MakeMat(new Color(0.12f, 0.55f, 0.95f));
-        zombieMat = MakeMat(new Color(0.25f, 0.72f, 0.32f));
-        bossMat = MakeMat(new Color(0.42f, 0.22f, 0.62f));
-        boxMat = MakeMat(new Color(0.08f, 0.72f, 1f));
-        obstacleMat = MakeMat(new Color(0.95f, 0.45f, 0.12f));
-        bulletMat = MakeMat(new Color(1f, 0.85f, 0.2f));
+        // Muted tactical palette: avoid toy-like saturated primary colors.
+        soldierMat = MakeMat(new Color(0.19f, 0.29f, 0.27f));
+        zombieMat = MakeMat(new Color(0.31f, 0.39f, 0.32f));
+        bossMat = MakeMat(new Color(0.25f, 0.12f, 0.13f));
+        boxMat = MakeMat(new Color(0.20f, 0.31f, 0.34f));
+        obstacleMat = MakeMat(new Color(0.48f, 0.30f, 0.16f));
+        bulletMat = MakeMat(new Color(0.92f, 0.76f, 0.36f));
         laneMat = MakeMat(new Color(0.88f, 0.9f, 0.92f));
         sidewalkMat = MakeMat(new Color(0.3f, 0.34f, 0.39f));
         buildingMat = MakeMat(new Color(0.78f, 0.76f, 0.70f));
@@ -639,22 +641,25 @@ public sealed class Depo4Game : MonoBehaviour
     private void UpdateHorde()
     {
         spawnTimer -= Time.deltaTime;
-        int count = 8 + wave * 3;
+        int count = 12 + wave * 5;
         if (zombiesSpawned < count && spawnTimer <= 0f)
         {
-            SpawnZombie(Random.Range(-1, 2));
-            zombiesSpawned++;
-            spawnTimer = Mathf.Max(0.42f, 1.35f - wave * 0.08f);
-            if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(-1, 2), zombiesSpawned % 8 == 0);
-            if (zombiesSpawned % 3 == 0)
+            int burst = wave >= 4 ? 3 : (wave >= 2 ? 2 : 1);
+            for (int n = 0; n < burst && zombiesSpawned < count; n++)
+            {
+                int lane = Random.Range(-1, 2);
+                SpawnZombie(lane);
+                zombiesSpawned++;
+            }
+            spawnTimer = Mathf.Max(0.30f, 1.2f - wave * 0.09f);
+            if (zombiesSpawned % 8 == 0) SpawnSupplyBox(Random.Range(-1, 2), zombiesSpawned % 16 == 0);
+            if (zombiesSpawned % 6 == 0)
             {
                 int rewardLane = Random.Range(-1, 2);
-                int rewardKind = (zombiesSpawned / 3) % 3;
-                if (rewardKind == 0) SpawnCoinReward(rewardLane);
-                else if (rewardKind == 1) SpawnWeaponReward(rewardLane, Mathf.Clamp(weaponTier + 1, 1, 3));
-                else SpawnSoldierReward(rewardLane);
+                if ((zombiesSpawned / 6) % 2 == 0) SpawnCoinReward(rewardLane);
+                else SpawnWeaponReward(rewardLane, Mathf.Clamp(weaponTier + 1, 1, 3));
             }
-            if (zombiesSpawned % 5 == 0)
+            if (zombiesSpawned % 10 == 0)
             {
                 int upgradeTier = wave >= 3 ? 2 : (wave >= 2 ? 1 : 1);
                 if (zombiesSpawned >= count - 2) upgradeTier = Mathf.Min(3, upgradeTier + 1);
@@ -670,7 +675,7 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void SpawnZombie(int lane)
     {
-        GameObject z = CreateHumanoid("Friendly-style cartoon zombie", zombieMat, skinMat,
+        GameObject z = CreateHumanoid("Hostile infected", zombieMat, skinMat,
             darkMat, darkMat, false, false);
         z.transform.position = new Vector3(lane * LaneWidth, 0f, 18f);
         targets.Add(new Target { go = z, hp = 1, lane = lane, speed = 4.2f + wave * 0.15f });
@@ -790,11 +795,17 @@ public sealed class Depo4Game : MonoBehaviour
         bossLane = 0;
         bossAttackLane = 0;
         bossAttackStage = 0;
-        bossAttackTimer = 1.4f;
+        bossAttackTimer = 1.2f;
+        if (bossWarning != null) Destroy(bossWarning);
         GameObject b = CreateHumanoid("Giant friendly-style boss", bossMat, skinMat,
             bossMat, darkMat, false, true);
         b.transform.position = new Vector3(0f, 0f, 23f);
         targets.Add(new Target { go = b, hp = bossHp, lane = bossLane, speed = 1.35f, boss = true });
+        bossWarning = MakeCube("Boss attack lane warning", new Vector3(0f, 0.045f, 1.25f),
+            new Vector3(2.55f, 0.06f, 1.8f), obstacleMat);
+        Collider warningCollider = bossWarning.GetComponent<Collider>();
+        if (warningCollider != null) Destroy(warningCollider);
+        bossWarning.SetActive(false);
         status = "BÖLÜM SONU CANAVARI GELİYOR!";
     }
 
@@ -804,72 +815,70 @@ public sealed class Depo4Game : MonoBehaviour
         if (boss == null || boss.go == null) return;
         Vector3 p = boss.go.transform.position;
         float dt = Time.deltaTime;
-        bossAttackTimer -= dt;
 
-        // Separate approach, warning, charge and retreat phases.
+        // The boss advances once, then remains anchored at the arena line.
         if (bossAttackStage == 0)
         {
-            p.z = Mathf.MoveTowards(p.z, 14f, 3.2f * dt);
-            if (p.z <= 14.05f && bossAttackTimer <= 0f)
+            p.z = Mathf.MoveTowards(p.z, 13.5f, 2.8f * dt);
+            if (p.z <= 13.55f)
             {
-                bossAttackLane = Random.Range(-1, 2);
-                bossLane = bossAttackLane;
+                p.z = 13.5f;
                 bossAttackStage = 1;
-                bossAttackTimer = 0.95f;
-                status = bossAttackLane < 0 ? "DİKKAT! SOL ŞERİDE SALDIRACAK!" :
-                    (bossAttackLane > 0 ? "DİKKAT! SAĞ ŞERİDE SALDIRACAK!" : "DİKKAT! ORTA ŞERİDE SALDIRACAK!");
+                bossAttackTimer = 0.9f;
+                bossAttackLane = Random.Range(-1, 2);
+                status = "CANAVAR SALDIRI HAZIRLIĞINDA!";
             }
         }
         else if (bossAttackStage == 1)
         {
-            p.z = Mathf.MoveTowards(p.z, 8.5f, 5.5f * dt);
+            bossAttackTimer -= dt;
+            if (bossWarning != null)
+            {
+                bossWarning.transform.position = new Vector3(bossAttackLane * LaneWidth, 0.045f, 1.25f);
+                if (!bossWarning.activeSelf) bossWarning.SetActive(true);
+            }
             if (bossAttackTimer <= 0f)
             {
                 bossAttackStage = 2;
-                status = "CANAVAR SALDIRIYOR!";
+                bossAttackTimer = 0.42f;
+                status = "SALDIRI HATTI! ŞERİT DEĞİŞTİR!";
             }
         }
         else if (bossAttackStage == 2)
         {
-            p.z = Mathf.MoveTowards(p.z, -0.8f, 19f * dt);
-            if (p.z <= -0.75f)
+            bossAttackTimer -= dt;
+            if (bossAttackTimer <= 0f)
             {
                 if (playerLane == bossAttackLane && soldierCount > 0)
                 {
                     LoseSoldier();
-                    status = "CANAVAR SALDIRISI! 1 ASKER KAYBEDİLDİ";
+                    status = "CANAVAR VURUŞU! 1 ASKER KAYBEDİLDİ";
                 }
-                else status = "SALDIRIDAN KAÇTIN!";
+                else status = "SALDIRIDAN MANEVRAYLA KAÇTIN!";
+                if (bossWarning != null) bossWarning.SetActive(false);
                 bossAttackStage = 3;
+                bossAttackTimer = 1.05f;
             }
         }
         else
         {
-            p.z = Mathf.MoveTowards(p.z, 23f, 10f * dt);
-            if (p.z >= 22.95f)
+            bossAttackTimer -= dt;
+            if (bossAttackTimer <= 0f)
             {
-                bossAttackStage = 0;
-                bossAttackTimer = 1.15f;
-                bossLane = 0;
+                bossAttackLane = Random.Range(-1, 2);
+                bossAttackStage = 1;
+                bossAttackTimer = 0.9f;
+                status = "CANAVAR YENİDEN SALDIRI HAZIRLIYOR!";
             }
         }
 
-        p.x = Mathf.MoveTowards(p.x, bossLane * LaneWidth, 8f * dt);
+        // Boss remains fixed at the same battlefield position after its approach.
+        p.x = 0f;
+        p.z = bossAttackStage == 0 ? p.z : 13.5f;
         p.y = 0f;
         boss.go.transform.position = p;
-        boss.lane = bossLane;
-
-        // Maintain a readable five-column squad formation during boss combat.
-        for (int i = 0; i < soldiers.Count; i++)
-        {
-            if (soldiers[i] == null) continue;
-            Vector3 soldierPosition = soldiers[i].transform.position;
-            float formationOffset = ((i % 5) - 2) * 0.58f;
-            soldierPosition.x = Mathf.Lerp(soldierPosition.x,
-                playerLane * LaneWidth + formationOffset, dt * 10f);
-            soldierPosition.y = 0f;
-            soldiers[i].transform.position = soldierPosition;
-        }
+        boss.go.transform.rotation = Quaternion.Euler(0f, bossAttackLane * 9f, 0f);
+        boss.lane = 0;
     }
 
     private void HandleInput()
@@ -923,7 +932,6 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void UpdateSquadMovement()
     {
-        if (phase != Phase.Horde) return;
         for (int i = 0; i < soldiers.Count; i++)
         {
             if (soldiers[i] == null) continue;
@@ -993,19 +1001,23 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void FireAtTarget()
     {
-        // Weapon upgrades change the straight-ahead firing pattern, never homing.
-        int shots = weaponTier == 1 ? 2 : 1;
-        for (int i = 0; i < shots; i++)
+        // Every living soldier fires from their own rifle position.
+        for (int s = 0; s < soldiers.Count; s++)
         {
-            float side = shots == 2 ? (i == 0 ? -0.28f : 0.28f) : 0f;
-            GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            bullet.name = weaponTier >= 2 ? "Heavy explosive game projectile" : "Straight forward player bullet";
-            bullet.transform.position = new Vector3(playerLane * LaneWidth + side, 1.1f, 0.75f);
-            float size = weaponTier >= 2 ? 0.38f : 0.2f;
-            bullet.transform.localScale = Vector3.one * size;
-            bullet.GetComponent<Renderer>().material = weaponTier >= 2 ? obstacleMat : bulletMat;
-            bullets.Add(bullet);
-            bulletDamage[bullet] = weaponTier >= 2 ? 3 : 1;
+            GameObject soldier = soldiers[s];
+            if (soldier == null) continue;
+            int shots = weaponTier >= 2 ? 2 : 1;
+            for (int i = 0; i < shots; i++)
+            {
+                float side = shots == 2 ? (i == 0 ? -0.16f : 0.16f) : 0f;
+                GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                bullet.name = "Soldier rifle projectile";
+                bullet.transform.position = soldier.transform.position + new Vector3(side, 1.1f, 0.82f);
+                bullet.transform.localScale = Vector3.one * (weaponTier >= 2 ? 0.25f : 0.16f);
+                bullet.GetComponent<Renderer>().material = weaponTier >= 2 ? obstacleMat : bulletMat;
+                bullets.Add(bullet);
+                bulletDamage[bullet] = weaponTier >= 2 ? 2 : 1;
+            }
         }
     }
 
@@ -1030,8 +1042,10 @@ public sealed class Depo4Game : MonoBehaviour
             {
                 Target target = targets[j];
                 int bulletLane = Mathf.RoundToInt(bullet.transform.position.x / LaneWidth);
-                if (target.go == null || target.lane != bulletLane || target.hp >= 999999) continue;
-                if (Mathf.Abs(target.go.transform.position.z - bullet.transform.position.z) <= 0.65f)
+                if (target.go == null || target.hp >= 999999) continue;
+                if (!target.boss && target.lane != bulletLane) continue;
+                if (target.boss && Mathf.Abs(target.go.transform.position.x - bullet.transform.position.x) > 4.8f) continue;
+                if (Mathf.Abs(target.go.transform.position.z - bullet.transform.position.z) <= 0.85f)
                 {
                     int damage = bulletDamage.ContainsKey(bullet) ? bulletDamage[bullet] : 1;
                     if (!target.boss && !target.box && !target.obstacle)
@@ -1059,10 +1073,8 @@ public sealed class Depo4Game : MonoBehaviour
         if (target.boss) bossHp = target.hp;
         if (target.box)
         {
-            // Every hit on a blue supply crate immediately reinforces the squad.
-            soldierCount += target.multiplier ? 2 : 1;
-            RefreshSoldiers();
-            status = "TAKVİYE! ASKER SAYISI: " + soldierCount;
+            // Reinforcements are granted once, only when the crate is destroyed.
+            status = "TAKVİYE KASASI VURULDU";
         }
         if (target.obstacle && target.hp > 0)
         {
@@ -1071,7 +1083,12 @@ public sealed class Depo4Game : MonoBehaviour
         }
         if (target.hp <= 0)
         {
-            if (target.box) status = "TAKVİYE KUTUSU KIRILDI";
+            if (target.box)
+            {
+                soldierCount += target.multiplier ? 2 : 1;
+                RefreshSoldiers();
+                status = "TAKVİYE KASASI AÇILDI: +" + (target.multiplier ? 2 : 1) + " ASKER";
+            }
             else if (target.obstacle)
             {
                 status = "SİLAH YÜKSELTİLDİ! SEVİYE " + target.weaponPickupTier;
