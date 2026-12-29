@@ -108,7 +108,6 @@ public sealed class Depo4Game : MonoBehaviour
         UpdateRoad();
         UpdateTargets();
         UpdateBullets();
-        AnimateCharacters();
         if (phase == Phase.Horde) UpdateHorde();
         else if (phase == Phase.Boss) UpdateBoss();
         fireTimer -= Time.deltaTime;
@@ -512,7 +511,8 @@ public sealed class Depo4Game : MonoBehaviour
             new Vector3(0.72f, 0.38f, 0f), new Vector3(0.24f, 0.82f, 0.3f), darkMat);
         CreatePart(obstacle.transform, PrimitiveType.Cube, "Warning beacon",
             new Vector3(0f, 1.18f, 0f), new Vector3(0.24f, 0.18f, 0.24f), windowMat);
-        targets.Add(new Target { go = obstacle, hp = 999999, lane = lane, speed = 3.1f, obstacle = true });
+        // Barricades have five hit points and break after five direct shots.
+        targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true });
     }
 
     private void BeginBoss()
@@ -631,8 +631,13 @@ public sealed class Depo4Game : MonoBehaviour
             t.go.transform.position += Vector3.back * t.speed * Time.deltaTime;
             if (t.go.transform.position.z <= 1.1f)
             {
-                if (t.obstacle) LoseSoldier();
-                else if (!t.box && t.hp < 999999) { LoseSoldier(); zombiesDefeated++; }
+                // Damage is applied only when the target reaches the player's lane.
+                if (t.lane == playerLane && (t.obstacle || (!t.box && t.hp < 999999)))
+                {
+                    LoseSoldier();
+                    if (!t.obstacle) zombiesDefeated++;
+                    status = t.obstacle ? "ENGELE ÇARPTIN - TAKIM HASAR ALDI" : "DÜŞMAN ÇARPMASI - TAKIM HASAR ALDI";
+                }
                 Destroy(t.go); targets.RemoveAt(i);
             }
         }
@@ -640,27 +645,13 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void FireAtTarget()
     {
-        Target target = null;
-        float best = 999f;
-        foreach (Target t in targets)
-        {
-            if (t.go == null || t.hp >= 999999) continue;
-            float d = t.go.transform.position.z;
-            if (d > 0f && d < best) { best = d; target = t; }
-        }
-        if (target == null) return;
+        // Continuous fire travels straight forward in the current lane; it never homes in.
         GameObject bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        bullet.name = "Player bullet";
-        Vector3 origin = soldiers.Count > 0 && soldiers[0] != null
-            ? soldiers[0].transform.position + new Vector3(0f, 1.25f, 0.65f)
-            : new Vector3(playerLane * LaneWidth, 1.1f, 0f);
-        bullet.transform.position = origin;
+        bullet.name = "Straight forward player bullet";
+        bullet.transform.position = new Vector3(playerLane * LaneWidth, 1.1f, 0.75f);
         bullet.transform.localScale = Vector3.one * 0.2f;
         bullet.GetComponent<Renderer>().material = bulletMat;
         bullets.Add(bullet);
-        bulletTargets[bullet] = target.go.transform;
-        float travelTime = Vector3.Distance(origin, target.go.transform.position + Vector3.up * 1.1f) / 55f;
-        StartCoroutine(HitAfterDelay(target, bullet, travelTime + 0.06f));
     }
 
     private System.Collections.IEnumerator HitAfterDelay(Target target, GameObject bullet, float delay)
@@ -668,18 +659,7 @@ public sealed class Depo4Game : MonoBehaviour
         yield return new WaitForSeconds(delay);
         if (bullet != null) { bullets.Remove(bullet); bulletTargets.Remove(bullet); Destroy(bullet); }
         if (target == null || target.go == null || !targets.Contains(target)) yield break;
-        target.hp--;
-        if (target.boss) bossHp = target.hp;
-        if (target.hp <= 0)
-        {
-            if (target.box) soldierCount = target.multiplier ? Mathf.Max(2, soldierCount * 2) : soldierCount + 1;
-            else if (target.boss) { wave++; status = "YARATIK YENİLDİ"; }
-            else zombiesDefeated++;
-            targets.Remove(target);
-            Destroy(target.go);
-            if (target.box) RefreshSoldiers();
-            if (target.boss) { phase = Phase.Horde; BeginWave(); }
-        }
+        ApplyTargetHit(target);
     }
 
     private void UpdateBullets()
@@ -688,11 +668,54 @@ public sealed class Depo4Game : MonoBehaviour
         {
             GameObject bullet = bullets[i];
             if (bullet == null) { bullets.RemoveAt(i); continue; }
-            Transform target;
-            if (!bulletTargets.TryGetValue(bullet, out target) || target == null) continue;
-            bullet.transform.position = Vector3.MoveTowards(bullet.transform.position,
-                target.position + Vector3.up * 1.1f, Time.deltaTime * 55f);
+            bullet.transform.position += Vector3.forward * (55f * Time.deltaTime);
             bullet.transform.Rotate(Vector3.up, 540f * Time.deltaTime, Space.Self);
+            bool hit = false;
+            for (int j = targets.Count - 1; j >= 0; j--)
+            {
+                Target target = targets[j];
+                if (target.go == null || target.lane != playerLane || target.hp >= 999999) continue;
+                if (Mathf.Abs(target.go.transform.position.z - bullet.transform.position.z) <= 0.65f)
+                {
+                    ApplyTargetHit(target);
+                    hit = true;
+                    break;
+                }
+            }
+            if (hit || bullet.transform.position.z > 26f)
+            {
+                bullets.RemoveAt(i);
+                Destroy(bullet);
+            }
+        }
+    }
+
+    private void ApplyTargetHit(Target target)
+    {
+        if (target == null || target.go == null || !targets.Contains(target)) return;
+        target.hp--;
+        if (target.boss) bossHp = target.hp;
+        if (target.box)
+        {
+            // Every hit on a blue supply crate immediately reinforces the squad.
+            soldierCount += target.multiplier ? 2 : 1;
+            RefreshSoldiers();
+            status = "TAKVİYE! ASKER SAYISI: " + soldierCount;
+        }
+        if (target.obstacle && target.hp > 0)
+        {
+            target.go.transform.localScale *= 0.94f;
+            status = "ENGEL HASAR ALDI: " + target.hp + " CAN";
+        }
+        if (target.hp <= 0)
+        {
+            if (target.box) status = "TAKVİYE KUTUSU KIRILDI";
+            else if (target.obstacle) status = "ENGEL KIRILDI";
+            else if (target.boss) { wave++; status = "BOSS YENİLDİ"; }
+            else zombiesDefeated++;
+            targets.Remove(target);
+            Destroy(target.go);
+            if (target.boss) { phase = Phase.Horde; BeginWave(); }
         }
     }
 
