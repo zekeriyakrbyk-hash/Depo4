@@ -235,7 +235,7 @@ public sealed class Depo4Game : MonoBehaviour
             roadMarkings.Add(MakeCube("Lane divider", new Vector3(1.6f, 0.035f, z), new Vector3(0.07f, 0.045f, 2.1f), laneMat).transform);
         }
 
-        // Low-poly city blocks with warm lit windows and street lamps.
+        // Existing building shells are grouped with their facade details for mobile LOD.
         for (int side = -1; side <= 1; side += 2)
         {
             for (int i = 0; i < 7; i++)
@@ -243,46 +243,50 @@ public sealed class Depo4Game : MonoBehaviour
                 float z = i * 7f + 1f;
                 float height = 4.5f + (i % 3) * 1.6f;
                 float x = side * 8.2f;
-                MakeCube("City building", new Vector3(x, height * 0.5f, z),
+                GameObject buildingRoot = new GameObject("City building LOD group");
+                GameObject shell = MakeCube("City building", new Vector3(x, height * 0.5f, z),
                     new Vector3(3.6f, height, 5.8f), buildingMat);
-                // Floor bands, corner strips and a roof cornice dress the same existing structure.
+                shell.transform.SetParent(buildingRoot.transform, true);
                 MakeFacadePiece("Facade floor band", new Vector3(x, 2.72f, z - 2.98f),
-                    new Vector3(3.58f, 0.13f, 0.10f), buildingTrimMat);
+                    new Vector3(3.58f, 0.13f, 0.10f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                 MakeFacadePiece("Facade roof cornice", new Vector3(x, height - 0.08f, z - 2.96f),
-                    new Vector3(3.72f, 0.18f, 0.16f), buildingTrimMat);
+                    new Vector3(3.72f, 0.18f, 0.16f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                 MakeFacadePiece("Facade left corner trim", new Vector3(x - 1.72f, height * 0.5f, z - 2.98f),
-                    new Vector3(0.12f, height - 0.15f, 0.12f), buildingTrimMat);
+                    new Vector3(0.12f, height - 0.15f, 0.12f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                 MakeFacadePiece("Facade right corner trim", new Vector3(x + 1.72f, height * 0.5f, z - 2.98f),
-                    new Vector3(0.12f, height - 0.15f, 0.12f), buildingTrimMat);
+                    new Vector3(0.12f, height - 0.15f, 0.12f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                 for (int row = 0; row < 2; row++)
                 {
                     for (int col = 0; col < 3; col++)
                     {
                         float windowX = x - 1.15f + col * 1.15f;
                         float windowY = 1.2f + row * 1.55f;
-                        // Keep the original building shell; enrich its visible facade.
                         MakeFacadePiece("Window dark surround", new Vector3(windowX, windowY, z - 3.005f),
-                            new Vector3(0.62f, 0.88f, 0.07f), buildingFrameMat);
+                            new Vector3(0.62f, 0.88f, 0.07f), buildingFrameMat).transform.SetParent(buildingRoot.transform, true);
                         MakeCube("Building window", new Vector3(windowX, windowY, z - 3.055f),
-                            new Vector3(0.48f, 0.72f, 0.035f), windowMat);
+                            new Vector3(0.48f, 0.72f, 0.035f), windowMat).transform.SetParent(buildingRoot.transform, true);
                         MakeFacadePiece("Window upper frame", new Vector3(windowX, windowY + 0.405f, z - 3.08f),
-                            new Vector3(0.62f, 0.055f, 0.045f), buildingTrimMat);
+                            new Vector3(0.62f, 0.055f, 0.045f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                         MakeFacadePiece("Window lower sill", new Vector3(windowX, windowY - 0.405f, z - 3.08f),
-                            new Vector3(0.68f, 0.07f, 0.10f), buildingTrimMat);
+                            new Vector3(0.68f, 0.07f, 0.10f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                         MakeFacadePiece("Window left frame", new Vector3(windowX - 0.285f, windowY, z - 3.08f),
-                            new Vector3(0.05f, 0.78f, 0.045f), buildingTrimMat);
+                            new Vector3(0.05f, 0.78f, 0.045f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                         MakeFacadePiece("Window right frame", new Vector3(windowX + 0.285f, windowY, z - 3.08f),
-                            new Vector3(0.05f, 0.78f, 0.045f), buildingTrimMat);
+                            new Vector3(0.05f, 0.78f, 0.045f), buildingTrimMat).transform.SetParent(buildingRoot.transform, true);
                     }
                 }
-
+                ConfigureBuildingLod(buildingRoot, shell.GetComponent<Renderer>());
                 if (i % 2 == 0)
                 {
                     float lampX = side * 5.75f;
-                    MakeCube("Street lamp post", new Vector3(lampX, 2.1f, z + 2.4f),
+                    GameObject lampRoot = new GameObject("Street lamp LOD group");
+                    GameObject post = MakeCube("Street lamp post", new Vector3(lampX, 2.1f, z + 2.4f),
                         new Vector3(0.12f, 4.2f, 0.12f), lampMat);
-                    MakeCube("Street lamp head", new Vector3(lampX, 4.2f, z + 2.4f),
+                    GameObject head = MakeCube("Street lamp head", new Vector3(lampX, 4.2f, z + 2.4f),
                         new Vector3(0.65f, 0.16f, 0.35f), windowMat);
+                    post.transform.SetParent(lampRoot.transform, true);
+                    head.transform.SetParent(lampRoot.transform, true);
+                    ConfigureSimpleLod(lampRoot, lampMat, new Vector3(0.16f, 2.2f, 0.16f));
                 }
             }
         }
@@ -291,10 +295,10 @@ public sealed class Depo4Game : MonoBehaviour
 
     private Texture2D CreateGrainTexture(int width, int height, Color baseColor, float strength, int seed)
     {
-        Texture2D texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+        width = Mathf.Clamp(width, 16, 1024);\n        height = Mathf.Clamp(height, 16, 1024);\n        Texture2D texture = new Texture2D(width, height, TextureFormat.RGB24, true);
         texture.wrapMode = TextureWrapMode.Repeat;
         texture.filterMode = FilterMode.Bilinear;
-        texture.anisoLevel = 4;
+        texture.anisoLevel = 2;
         Color[] pixels = new Color[width * height];
         for (int y = 0; y < height; y++)
         {
@@ -311,7 +315,7 @@ public sealed class Depo4Game : MonoBehaviour
             }
         }
         texture.SetPixels(pixels);
-        texture.Apply(false, true);
+        texture.Apply(true, true);
         return texture;
     }
 
@@ -332,6 +336,48 @@ public sealed class Depo4Game : MonoBehaviour
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         renderer.receiveShadows = true;
         return g;
+    }
+
+    private void ConfigureCharacterLod(GameObject root, Material proxyMaterial)
+    {
+        Renderer[] detailed = root.GetComponentsInChildren<Renderer>(true);
+        GameObject proxy = CreatePart(root.transform, PrimitiveType.Capsule, "Distant low-poly character LOD",
+            new Vector3(0f, 1.05f, 0f), new Vector3(0.62f, 1.0f, 0.42f), proxyMaterial);
+        Renderer low = proxy.GetComponent<Renderer>();
+        proxy.SetActive(false);
+        MobileDistanceLod lod = root.AddComponent<MobileDistanceLod>();
+        lod.highDetailRenderers = detailed;
+        lod.lowDetailRenderers = new Renderer[] { low };
+        lod.lowDetailDistance = 34f;
+        lod.cullDistance = 105f;
+        lod.targetCamera = cam;
+    }
+
+    private void ConfigureBuildingLod(GameObject root, Renderer shellRenderer)
+    {
+        List<Renderer> details = new List<Renderer>(root.GetComponentsInChildren<Renderer>(true));
+        details.Remove(shellRenderer);
+        MobileDistanceLod lod = root.AddComponent<MobileDistanceLod>();
+        lod.highDetailRenderers = details.ToArray();
+        lod.lowDetailRenderers = new Renderer[] { shellRenderer };
+        lod.lowDetailDistance = 36f;
+        lod.cullDistance = 145f;
+        lod.targetCamera = cam;
+    }
+
+    private void ConfigureSimpleLod(GameObject root, Material proxyMaterial, Vector3 proxyScale)
+    {
+        Renderer[] detailed = root.GetComponentsInChildren<Renderer>(true);
+        GameObject proxy = CreatePart(root.transform, PrimitiveType.Cube, "Distant low-poly prop LOD",
+            Vector3.zero, proxyScale, proxyMaterial);
+        Renderer low = proxy.GetComponent<Renderer>();
+        proxy.SetActive(false);
+        MobileDistanceLod lod = root.AddComponent<MobileDistanceLod>();
+        lod.highDetailRenderers = detailed;
+        lod.lowDetailRenderers = new Renderer[] { low };
+        lod.lowDetailDistance = 32f;
+        lod.cullDistance = 100f;
+        lod.targetCamera = cam;
     }
 
     private void UpdateRoad()
@@ -505,7 +551,7 @@ public sealed class Depo4Game : MonoBehaviour
                 new Vector3(0.32f, 0.2f, 0.3f), bossMat);
         }
 
-        CharacterMotion motion = new CharacterMotion();
+        ConfigureCharacterLod(root, uniform);\n\n        CharacterMotion motion = new CharacterMotion();
         motion.root = root;
         motion.leftArm = leftArm.transform;
         motion.rightArm = rightArm.transform;
@@ -615,7 +661,7 @@ public sealed class Depo4Game : MonoBehaviour
         if (doubleBonus)
             CreatePart(box.transform, PrimitiveType.Cube, "Double bonus badge", new Vector3(0f, 0.38f, 0.67f),
                 new Vector3(0.38f, 0.18f, 0.05f), windowMat);
-        targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
+        ConfigureSimpleLod(box, boxMat, Vector3.one * 0.85f);\n        targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
     }
 
     private void SpawnObstacle(int lane, int upgradeTier)
@@ -661,7 +707,7 @@ public sealed class Depo4Game : MonoBehaviour
                 .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
         // Barricades have five hit points and break after five direct shots.
-        targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true, weaponPickupTier = upgradeTier });
+        ConfigureSimpleLod(obstacle, obstacleMat, new Vector3(1.2f, 0.65f, 0.3f));\n        targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true, weaponPickupTier = upgradeTier });
     }
 
     private void BeginBoss()
