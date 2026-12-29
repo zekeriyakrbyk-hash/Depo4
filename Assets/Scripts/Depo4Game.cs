@@ -456,14 +456,14 @@ public sealed class Depo4Game : MonoBehaviour
     {
         GameObject z = CreateHumanoid("Friendly-style cartoon zombie", zombieMat, skinMat,
             darkMat, darkMat, false, false);
-        z.transform.position = new Vector3(lane * LaneWidth, 0f, 25f);
+        z.transform.position = new Vector3(lane * LaneWidth, 0f, 18f);
         targets.Add(new Target { go = z, hp = 3 + wave, lane = lane, speed = 4.2f + wave * 0.15f });
     }
 
     private void SpawnSupplyBox(int lane, bool doubleBonus)
     {
         GameObject box = new GameObject(doubleBonus ? "Blue 2x soldier supply crate" : "Blue +1 soldier supply crate");
-        box.transform.position = new Vector3(lane * LaneWidth, 0.68f, 25f);
+        box.transform.position = new Vector3(lane * LaneWidth, 0.68f, 20f);
         CreatePart(box.transform, PrimitiveType.Cube, "Crate body", Vector3.zero,
             new Vector3(1.12f, 1.12f, 1.12f), boxMat);
         CreatePart(box.transform, PrimitiveType.Cube, "Front metal band", new Vector3(0f, 0f, 0.57f),
@@ -483,7 +483,7 @@ public sealed class Depo4Game : MonoBehaviour
     private void SpawnObstacle(int lane)
     {
         GameObject obstacle = new GameObject("Orange and white road barricade");
-        obstacle.transform.position = new Vector3(lane * LaneWidth, 0f, 27f);
+        obstacle.transform.position = new Vector3(lane * LaneWidth, 0f, 22f);
         CreatePart(obstacle.transform, PrimitiveType.Cube, "Barrier cross beam",
             new Vector3(0f, 0.9f, 0f), new Vector3(2.15f, 0.34f, 0.4f), obstacleMat);
         CreatePart(obstacle.transform, PrimitiveType.Cube, "Reflective stripe left",
