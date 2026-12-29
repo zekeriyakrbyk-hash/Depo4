@@ -73,6 +73,7 @@ public sealed class Depo4Game : MonoBehaviour
             Screen.autorotateToLandscapeRight = false;
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
+            GetComponent<Depo4AdMob>() ?? gameObject.AddComponent<Depo4AdMob>();
             CreateMaterials();
             CreateWorld();
             RefreshSoldiers();
@@ -914,7 +915,7 @@ public sealed class Depo4Game : MonoBehaviour
         if (soldierCount <= 0) return;
         soldierCount--;
         RefreshSoldiers();
-        if (soldierCount <= 0) { phase = Phase.GameOver; status = "TAKIM YENİLDİ"; }
+        if (soldierCount <= 0) { phase = Phase.GameOver; status = "TAKIM YENİLDİ"; GetComponent<Depo4AdMob>()?.ShowGameOverAd(); }
     }
 
     private void OnGUI()
