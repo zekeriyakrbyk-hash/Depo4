@@ -2,18 +2,18 @@
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Caps imported textures at 1K and enables mobile mipmaps/compression.</summary>
+/// <summary>Caps imported textures at 2K and enables mobile mipmaps/compression.</summary>
 public sealed class Depo4TextureImportSettings : AssetPostprocessor
 {
     private void OnPreprocessTexture()
     {
         TextureImporter importer = (TextureImporter)assetImporter;
-        importer.maxTextureSize = 1024;
+        importer.maxTextureSize = 2048;
         importer.mipmapEnabled = true;
         importer.textureCompression = TextureImporterCompression.Compressed;
-        importer.compressionQuality = 50;
+        importer.compressionQuality = 70;
         importer.filterMode = FilterMode.Bilinear;
-        importer.anisoLevel = 2;
+        importer.anisoLevel = 4;
     }
 }
 #endif
