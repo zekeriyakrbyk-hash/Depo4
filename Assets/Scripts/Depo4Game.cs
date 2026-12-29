@@ -3,7 +3,7 @@ using UnityEngine;
 
 public sealed class Depo4Game : MonoBehaviour
 {
-    private enum Phase { Horde, Boss, GameOver, Victory }
+    private enum Phase { Ready, Horde, Boss, GameOver, Victory }
     private sealed class CharacterMotion
     {
         public GameObject root;
@@ -44,7 +44,7 @@ public sealed class Depo4Game : MonoBehaviour
     private int playerLane;
     private string startupError;
     private readonly Dictionary<GameObject, Transform> bulletTargets = new Dictionary<GameObject, Transform>();
-    private string status = "ZOMBİ İSTİLASI";
+    private string status = "BAŞLAMAK İÇİN EKRANA DOKUN";
     private const float LaneWidth = 3.2f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -71,8 +71,9 @@ public sealed class Depo4Game : MonoBehaviour
             CreateMaterials();
             CreateWorld();
             RefreshSoldiers();
-            BeginWave();
-            Debug.Log("[Depo4] Startup completed successfully.");
+            phase = Phase.Ready;
+            status = "BAŞLAMAK İÇİN EKRANA DOKUN";
+            Debug.Log("[Depo4] Ready. First screen touch starts the game.");
         }
         catch (System.Exception ex)
         {
@@ -86,6 +87,21 @@ public sealed class Depo4Game : MonoBehaviour
         // Recover if another scene component accidentally left the game paused.
         if (Time.timeScale <= 0f) Time.timeScale = 1f;
         if (!string.IsNullOrEmpty(startupError) || phase == Phase.GameOver || phase == Phase.Victory) return;
+
+        // The first tap anywhere starts the invasion immediately.
+        if (phase == Phase.Ready)
+        {
+            bool pressed = Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began;
+            pressed |= Input.GetMouseButtonDown(0);
+            if (pressed)
+            {
+                dragStart = Input.touchCount > 0 ? Input.GetTouch(0).position : (Vector2)Input.mousePosition;
+                dragging = true;
+                BeginWave();
+            }
+            return;
+        }
+
         HandleInput();
         UpdateSquadMovement();
         roadScroll += Time.deltaTime * 7f;
@@ -546,24 +562,43 @@ public sealed class Depo4Game : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) ChangeLane(-1);
         if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) ChangeLane(1);
+
+        // Dragging across the screen changes lanes continuously while the finger is held.
         if (Input.touchCount > 0)
         {
             Touch touch = Input.GetTouch(0);
-            if (touch.phase == TouchPhase.Began) dragStart = touch.position;
-            if (touch.phase == TouchPhase.Ended)
+            if (touch.phase == TouchPhase.Began)
             {
-                float swipeX = touch.position.x - dragStart.x;
-                if (Mathf.Abs(swipeX) > Screen.width * 0.08f)
-                    ChangeLane(swipeX > 0f ? 1 : -1);
+                dragging = true;
+                dragStart = touch.position;
+            }
+            else if (dragging && (touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary))
+            {
+                ApplyDragMovement(touch.position);
+            }
+            else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+            {
+                if (dragging) ApplyDragMovement(touch.position);
+                dragging = false;
             }
             return;
         }
+
         if (Input.GetMouseButtonDown(0)) { dragging = true; dragStart = Input.mousePosition; }
-        if (Input.GetMouseButtonUp(0) && dragging)
+        if (Input.GetMouseButton(0) && dragging) ApplyDragMovement(Input.mousePosition);
+        if (Input.GetMouseButtonUp(0)) dragging = false;
+    }
+
+    private void ApplyDragMovement(Vector2 pointerPosition)
+    {
+        float threshold = Mathf.Max(36f, Screen.width * 0.16f);
+        float dx = pointerPosition.x - dragStart.x;
+        while (Mathf.Abs(dx) >= threshold)
         {
-            float dx = Input.mousePosition.x - dragStart.x;
-            if (Mathf.Abs(dx) > 35f) ChangeLane(dx > 0f ? 1 : -1);
-            dragging = false;
+            int direction = dx > 0f ? 1 : -1;
+            ChangeLane(direction);
+            dragStart.x += direction * threshold;
+            dx = pointerPosition.x - dragStart.x;
         }
     }
 
@@ -712,6 +747,18 @@ public sealed class Depo4Game : MonoBehaviour
         GUI.Label(new Rect(margin, top, contentWidth, 38f * scale), status, titleStyle);
         GUI.Label(new Rect(margin, top + 42f * scale, contentWidth, 32f * scale),
             "TAKIM: " + soldierCount + "    BÖLÜM: " + wave + "    ETKİSİZ: " + zombiesDefeated, infoStyle);
+
+        if (phase == Phase.Ready)
+        {
+            GUIStyle readyStyle = new GUIStyle(titleStyle)
+            {
+                fontSize = Mathf.RoundToInt(25f * scale),
+                normal = { textColor = Color.white }
+            };
+            GUI.Label(new Rect(margin, Screen.height * 0.52f, contentWidth, 100f * scale),
+                "BAŞLAMAK İÇİN\nEKRANA DOKUN", readyStyle);
+            return;
+        }
 
         if (phase == Phase.Boss || phase == Phase.Horde)
         {
