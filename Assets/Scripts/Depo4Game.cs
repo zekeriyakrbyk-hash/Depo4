@@ -295,7 +295,9 @@ public sealed class Depo4Game : MonoBehaviour
 
     private Texture2D CreateGrainTexture(int width, int height, Color baseColor, float strength, int seed)
     {
-        width = Mathf.Clamp(width, 16, 1024);\n        height = Mathf.Clamp(height, 16, 1024);\n        Texture2D texture = new Texture2D(width, height, TextureFormat.RGB24, true);
+        width = Mathf.Clamp(width, 16, 1024);
+        height = Mathf.Clamp(height, 16, 1024);
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGB24, true);
         texture.wrapMode = TextureWrapMode.Repeat;
         texture.filterMode = FilterMode.Bilinear;
         texture.anisoLevel = 2;
@@ -552,7 +554,9 @@ public sealed class Depo4Game : MonoBehaviour
                 new Vector3(0.32f, 0.2f, 0.3f), bossMat);
         }
 
-        ConfigureCharacterLod(root, uniform);\n\n        CharacterMotion motion = new CharacterMotion();
+        ConfigureCharacterLod(root, uniform);
+
+        CharacterMotion motion = new CharacterMotion();
         motion.root = root;
         motion.leftArm = leftArm.transform;
         motion.rightArm = rightArm.transform;
@@ -662,7 +666,8 @@ public sealed class Depo4Game : MonoBehaviour
         if (doubleBonus)
             CreatePart(box.transform, PrimitiveType.Cube, "Double bonus badge", new Vector3(0f, 0.38f, 0.67f),
                 new Vector3(0.38f, 0.18f, 0.05f), windowMat);
-        ConfigureSimpleLod(box, boxMat, Vector3.one * 0.85f);\n        targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
+        ConfigureSimpleLod(box, boxMat, Vector3.one * 0.85f);
+        targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
     }
 
     private void SpawnObstacle(int lane, int upgradeTier)
@@ -708,7 +713,8 @@ public sealed class Depo4Game : MonoBehaviour
                 .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
         // Barricades have five hit points and break after five direct shots.
-        ConfigureSimpleLod(obstacle, obstacleMat, new Vector3(1.2f, 0.65f, 0.3f));\n        targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true, weaponPickupTier = upgradeTier });
+        ConfigureSimpleLod(obstacle, obstacleMat, new Vector3(1.2f, 0.65f, 0.3f));
+        targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true, weaponPickupTier = upgradeTier });
     }
 
     private void BeginBoss()
@@ -899,8 +905,12 @@ public sealed class Depo4Game : MonoBehaviour
                 if (Mathf.Abs(target.go.transform.position.z - bullet.transform.position.z) <= 0.65f)
                 {
                     int damage = bulletDamage.ContainsKey(bullet) ? bulletDamage[bullet] : 1;
-                    for (int d = 0; d < damage && targets.Contains(target); d++) ApplyTargetHit(target);
-                    // One projectile resolves against one target only; no splash damage.\n                    hit = true;
+                    if (!target.boss && !target.box && !target.obstacle)
+                        ApplyTargetHit(target); // One bullet always defeats exactly one zombie.
+                    else
+                        for (int d = 0; d < damage && targets.Contains(target); d++) ApplyTargetHit(target);
+                    // One projectile resolves against one target only; no splash damage.
+                    hit = true;
                     break;
                 }
             }
