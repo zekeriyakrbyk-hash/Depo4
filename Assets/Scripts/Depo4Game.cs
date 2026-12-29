@@ -37,6 +37,7 @@ public sealed class Depo4Game : MonoBehaviour
     private Material laneMat, sidewalkMat, buildingMat, windowMat, lampMat, helmetMat;
     private Material skinMat, darkMat, pantsMat, armorMat, crateEdgeMat, whiteMat;
     private Material weaponMetalMat, weaponAccentMat, weaponGlowMat;
+    private Material buildingTrimMat, buildingFrameMat;
     private Camera cam;
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
@@ -120,7 +121,10 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void CreateMaterials()
     {
-        roadMat = MakeMat(new Color(0.12f, 0.15f, 0.18f));
+        roadMat = MakeMat(new Color(0.56f, 0.55f, 0.51f));
+        roadMat.mainTexture = CreateGrainTexture(160, 160, new Color(0.57f, 0.56f, 0.52f), 0.20f, 17);
+        roadMat.mainTextureScale = new Vector2(5f, 24f);
+        if (roadMat.HasProperty("_Smoothness")) roadMat.SetFloat("_Smoothness", 0.08f);
         soldierMat = MakeMat(new Color(0.12f, 0.55f, 0.95f));
         zombieMat = MakeMat(new Color(0.25f, 0.72f, 0.32f));
         bossMat = MakeMat(new Color(0.42f, 0.22f, 0.62f));
@@ -129,8 +133,12 @@ public sealed class Depo4Game : MonoBehaviour
         bulletMat = MakeMat(new Color(1f, 0.85f, 0.2f));
         laneMat = MakeMat(new Color(0.88f, 0.9f, 0.92f));
         sidewalkMat = MakeMat(new Color(0.3f, 0.34f, 0.39f));
-        buildingMat = MakeMat(new Color(0.18f, 0.23f, 0.31f));
-        windowMat = MakeMat(new Color(0.95f, 0.72f, 0.3f));
+        buildingMat = MakeMat(new Color(0.78f, 0.76f, 0.70f));
+        buildingMat.mainTexture = CreateGrainTexture(128, 128, new Color(0.78f, 0.76f, 0.70f), 0.10f, 43);
+        if (buildingMat.HasProperty("_Smoothness")) buildingMat.SetFloat("_Smoothness", 0.16f);
+        buildingTrimMat = MakeMat(new Color(0.62f, 0.59f, 0.52f));
+        buildingFrameMat = MakeMat(new Color(0.19f, 0.23f, 0.26f));
+        windowMat = MakeMat(new Color(0.30f, 0.48f, 0.58f));
         lampMat = MakeMat(new Color(0.22f, 0.25f, 0.3f));
         helmetMat = MakeMat(new Color(0.08f, 0.32f, 0.62f));
         skinMat = MakeMat(new Color(0.82f, 0.61f, 0.43f));
@@ -234,13 +242,34 @@ public sealed class Depo4Game : MonoBehaviour
                 float x = side * 8.2f;
                 MakeCube("City building", new Vector3(x, height * 0.5f, z),
                     new Vector3(3.6f, height, 5.8f), buildingMat);
+                // Floor bands, corner strips and a roof cornice dress the same existing structure.
+                MakeFacadePiece("Facade floor band", new Vector3(x, 2.72f, z - 2.98f),
+                    new Vector3(3.58f, 0.13f, 0.10f), buildingTrimMat);
+                MakeFacadePiece("Facade roof cornice", new Vector3(x, height - 0.08f, z - 2.96f),
+                    new Vector3(3.72f, 0.18f, 0.16f), buildingTrimMat);
+                MakeFacadePiece("Facade left corner trim", new Vector3(x - 1.72f, height * 0.5f, z - 2.98f),
+                    new Vector3(0.12f, height - 0.15f, 0.12f), buildingTrimMat);
+                MakeFacadePiece("Facade right corner trim", new Vector3(x + 1.72f, height * 0.5f, z - 2.98f),
+                    new Vector3(0.12f, height - 0.15f, 0.12f), buildingTrimMat);
                 for (int row = 0; row < 2; row++)
                 {
                     for (int col = 0; col < 3; col++)
                     {
-                        MakeCube("Building window", new Vector3(x - 1.15f + col * 1.15f,
-                            1.2f + row * 1.55f, z - 2.94f),
-                            new Vector3(0.48f, 0.72f, 0.06f), windowMat);
+                        float windowX = x - 1.15f + col * 1.15f;
+                        float windowY = 1.2f + row * 1.55f;
+                        // Keep the original building shell; enrich its visible facade.
+                        MakeFacadePiece("Window dark surround", new Vector3(windowX, windowY, z - 3.005f),
+                            new Vector3(0.62f, 0.88f, 0.07f), buildingFrameMat);
+                        MakeCube("Building window", new Vector3(windowX, windowY, z - 3.055f),
+                            new Vector3(0.48f, 0.72f, 0.035f), windowMat);
+                        MakeFacadePiece("Window upper frame", new Vector3(windowX, windowY + 0.405f, z - 3.08f),
+                            new Vector3(0.62f, 0.055f, 0.045f), buildingTrimMat);
+                        MakeFacadePiece("Window lower sill", new Vector3(windowX, windowY - 0.405f, z - 3.08f),
+                            new Vector3(0.68f, 0.07f, 0.10f), buildingTrimMat);
+                        MakeFacadePiece("Window left frame", new Vector3(windowX - 0.285f, windowY, z - 3.08f),
+                            new Vector3(0.05f, 0.78f, 0.045f), buildingTrimMat);
+                        MakeFacadePiece("Window right frame", new Vector3(windowX + 0.285f, windowY, z - 3.08f),
+                            new Vector3(0.05f, 0.78f, 0.045f), buildingTrimMat);
                     }
                 }
 
@@ -255,6 +284,40 @@ public sealed class Depo4Game : MonoBehaviour
             }
         }
         MakeCube("Far city skyline", new Vector3(0f, 3f, 48f), new Vector3(35f, 6f, 2f), buildingMat);
+    }
+
+    private Texture2D CreateGrainTexture(int width, int height, Color baseColor, float strength, int seed)
+    {
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+        texture.wrapMode = TextureWrapMode.Repeat;
+        texture.filterMode = FilterMode.Bilinear;
+        texture.anisoLevel = 4;
+        Color[] pixels = new Color[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float broad = Mathf.PerlinNoise((x + seed) * 0.075f, (y + seed) * 0.075f) - 0.5f;
+                float fine = Mathf.PerlinNoise((x + seed) * 0.31f, (y + seed) * 0.31f) - 0.5f;
+                float speckle = Mathf.PerlinNoise((x + seed * 3) * 0.83f, (y - seed) * 0.83f) - 0.5f;
+                float variation = (broad * 0.55f + fine * 0.30f + speckle * 0.15f) * strength;
+                pixels[y * width + x] = new Color(
+                    Mathf.Clamp01(baseColor.r + variation),
+                    Mathf.Clamp01(baseColor.g + variation),
+                    Mathf.Clamp01(baseColor.b + variation));
+            }
+        }
+        texture.SetPixels(pixels);
+        texture.Apply(false, true);
+        return texture;
+    }
+
+    private GameObject MakeFacadePiece(string n, Vector3 p, Vector3 s, Material m)
+    {
+        GameObject piece = MakeCube(n, p, s, m);
+        Collider col = piece.GetComponent<Collider>();
+        if (col != null) Destroy(col);
+        return piece;
     }
 
     private GameObject MakeCube(string n, Vector3 p, Vector3 s, Material m)
