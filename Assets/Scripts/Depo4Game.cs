@@ -36,6 +36,7 @@ public sealed class Depo4Game : MonoBehaviour
     private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat;
     private Material laneMat, sidewalkMat, buildingMat, windowMat, lampMat, helmetMat;
     private Material skinMat, darkMat, pantsMat, armorMat, crateEdgeMat, whiteMat;
+    private Material weaponMetalMat, weaponAccentMat, weaponGlowMat;
     private Camera cam;
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
@@ -138,6 +139,9 @@ public sealed class Depo4Game : MonoBehaviour
         armorMat = MakeMat(new Color(0.06f, 0.25f, 0.43f));
         crateEdgeMat = MakeMat(new Color(0.03f, 0.3f, 0.52f));
         whiteMat = MakeMat(new Color(0.92f, 0.96f, 1f));
+        weaponMetalMat = MakeMat(new Color(0.12f, 0.16f, 0.21f));
+        weaponAccentMat = MakeMat(new Color(0.08f, 0.55f, 0.72f));
+        weaponGlowMat = MakeMat(new Color(0.2f, 0.92f, 1f));
     }
 
     private Material MakeMat(Color c)
@@ -377,10 +381,55 @@ public sealed class Depo4Game : MonoBehaviour
         {
             CreatePart(root.transform, PrimitiveType.Cube, "Radio pack", new Vector3(0f, 1.25f, -0.27f),
                 new Vector3(0.36f, 0.42f, 0.16f), darkMat);
-            CreatePart(root.transform, PrimitiveType.Cube, "Rifle", new Vector3(0.43f, 1.08f, 0.37f),
-                new Vector3(0.13f, 0.13f, 0.78f), darkMat);
-            CreatePart(root.transform, PrimitiveType.Cube, "Rifle sight", new Vector3(0.43f, 1.2f, 0.35f),
-                new Vector3(0.08f, 0.09f, 0.16f), windowMat);
+            // Detailed weapon skin changes with each unlocked tier.
+            CreatePart(root.transform, PrimitiveType.Cube, "Rifle receiver", new Vector3(0.43f, 1.08f, 0.37f),
+                new Vector3(0.17f, 0.16f, 0.68f), weaponMetalMat);
+            CreatePart(root.transform, PrimitiveType.Cylinder, "Rifle barrel", new Vector3(0.43f, 1.1f, 0.79f),
+                new Vector3(0.055f, 0.28f, 0.055f), weaponMetalMat).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            CreatePart(root.transform, PrimitiveType.Cube, "Rifle sight", new Vector3(0.43f, 1.21f, 0.35f),
+                new Vector3(0.09f, 0.08f, 0.16f), weaponGlowMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Rifle grip", new Vector3(0.43f, 0.91f, 0.25f),
+                new Vector3(0.11f, 0.22f, 0.16f), weaponAccentMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Chest tactical panel", new Vector3(0f, 1.28f, 0.28f),
+                new Vector3(0.3f, 0.13f, 0.035f), weaponAccentMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Left shoulder armor", new Vector3(-0.48f, 1.38f, 0.02f),
+                new Vector3(0.29f, 0.2f, 0.3f), armorMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Right shoulder armor", new Vector3(0.48f, 1.38f, 0.02f),
+                new Vector3(0.29f, 0.2f, 0.3f), armorMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Left knee pad", new Vector3(-0.2f, 0.48f, 0.16f),
+                new Vector3(0.22f, 0.17f, 0.09f), weaponAccentMat);
+            CreatePart(root.transform, PrimitiveType.Cube, "Right knee pad", new Vector3(0.2f, 0.48f, 0.16f),
+                new Vector3(0.22f, 0.17f, 0.09f), weaponAccentMat);
+            if (weaponTier >= 1)
+            {
+                CreatePart(root.transform, PrimitiveType.Cube, "Dual barrel weapon module",
+                    new Vector3(0.43f, 1.08f, 0.66f), new Vector3(0.24f, 0.13f, 0.42f), weaponAccentMat);
+                CreatePart(root.transform, PrimitiveType.Cylinder, "Upper rapid barrel",
+                    new Vector3(0.36f, 1.1f, 0.88f), new Vector3(0.045f, 0.22f, 0.045f), weaponMetalMat)
+                    .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CreatePart(root.transform, PrimitiveType.Cylinder, "Lower rapid barrel",
+                    new Vector3(0.5f, 1.1f, 0.88f), new Vector3(0.045f, 0.22f, 0.045f), weaponMetalMat)
+                    .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+            if (weaponTier >= 2)
+            {
+                CreatePart(root.transform, PrimitiveType.Cylinder, "Heavy launcher tube",
+                    new Vector3(0.43f, 1.18f, 0.58f), new Vector3(0.16f, 0.36f, 0.16f), weaponMetalMat)
+                    .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CreatePart(root.transform, PrimitiveType.Cube, "Launcher gold trim",
+                    new Vector3(0.43f, 1.3f, 0.56f), new Vector3(0.3f, 0.07f, 0.22f), weaponAccentMat);
+                CreatePart(root.transform, PrimitiveType.Cube, "Back ammunition pack",
+                    new Vector3(0f, 1.27f, -0.39f), new Vector3(0.46f, 0.48f, 0.22f), weaponMetalMat);
+            }
+            if (weaponTier >= 3)
+            {
+                CreatePart(root.transform, PrimitiveType.Cylinder, "Twin explosive launcher left",
+                    new Vector3(0.27f, 1.2f, 0.72f), new Vector3(0.13f, 0.34f, 0.13f), weaponGlowMat)
+                    .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CreatePart(root.transform, PrimitiveType.Cylinder, "Twin explosive launcher right",
+                    new Vector3(0.59f, 1.2f, 0.72f), new Vector3(0.13f, 0.34f, 0.13f), weaponGlowMat)
+                    .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
         }
         else
         {
@@ -522,10 +571,29 @@ public sealed class Depo4Game : MonoBehaviour
         // A visible weapon pickup sits on the barricade; breaking it unlocks the upgrade.
         Material pickupMat = upgradeTier >= 3 ? MakeMat(new Color(1f, 0.28f, 0.12f)) :
             (upgradeTier == 2 ? MakeMat(new Color(0.95f, 0.72f, 0.12f)) : MakeMat(new Color(0.2f, 0.95f, 0.9f)));
-        CreatePart(obstacle.transform, PrimitiveType.Cube, "Weapon upgrade display", new Vector3(0f, 1.48f, 0f),
-            new Vector3(upgradeTier >= 2 ? 0.85f : 0.58f, 0.22f, 0.28f), pickupMat);
-        CreatePart(obstacle.transform, PrimitiveType.Cylinder, "Weapon barrel display", new Vector3(0f, 1.48f, 0.24f),
-            new Vector3(0.13f, 0.34f, 0.13f), darkMat);
+        // A miniature, readable gun model is mounted above the barricade as the pickup.
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Weapon pickup receiver",
+            new Vector3(0f, 1.52f, 0.05f), new Vector3(0.48f, 0.2f, 0.62f), weaponMetalMat);
+        CreatePart(obstacle.transform, PrimitiveType.Cylinder, "Weapon pickup barrel",
+            new Vector3(0f, 1.54f, 0.48f), new Vector3(0.09f, 0.3f, 0.09f), weaponMetalMat)
+            .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        CreatePart(obstacle.transform, PrimitiveType.Cube, "Weapon pickup energy stripe",
+            new Vector3(0f, 1.66f, 0.06f), new Vector3(0.38f, 0.055f, 0.42f), pickupMat);
+        if (upgradeTier >= 2)
+        {
+            CreatePart(obstacle.transform, PrimitiveType.Cylinder, "Weapon pickup launcher tube",
+                new Vector3(0f, 1.58f, 0.18f), new Vector3(0.17f, 0.28f, 0.17f), pickupMat)
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
+        if (upgradeTier >= 3)
+        {
+            CreatePart(obstacle.transform, PrimitiveType.Cylinder, "Weapon pickup side tube left",
+                new Vector3(-0.22f, 1.56f, 0.22f), new Vector3(0.1f, 0.24f, 0.1f), pickupMat)
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            CreatePart(obstacle.transform, PrimitiveType.Cylinder, "Weapon pickup side tube right",
+                new Vector3(0.22f, 1.56f, 0.22f), new Vector3(0.1f, 0.24f, 0.1f), pickupMat)
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
         // Barricades have five hit points and break after five direct shots.
         targets.Add(new Target { go = obstacle, hp = 5, lane = lane, speed = 3.1f, obstacle = true, weaponPickupTier = upgradeTier });
     }
@@ -768,6 +836,7 @@ public sealed class Depo4Game : MonoBehaviour
             {
                 status = "SİLAH YÜKSELTİLDİ! SEVİYE " + target.weaponPickupTier;
                 weaponTier = Mathf.Max(weaponTier, target.weaponPickupTier);
+                RefreshSoldiers();
             }
             else if (target.boss) { wave++; status = "BOSS YENİLDİ"; }
             else zombiesDefeated++;
