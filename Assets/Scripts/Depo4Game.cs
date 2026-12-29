@@ -542,18 +542,23 @@ public sealed class Depo4Game : MonoBehaviour
         }
         boss.go.transform.position = Vector3.MoveTowards(boss.go.transform.position,
             new Vector3(bossAttackLane * LaneWidth, 1.8f, 1.5f), Time.deltaTime * 5.5f);
+        // Keep the squad under direct touch control during the boss encounter too.
         for (int i = 0; i < soldiers.Count; i++)
         {
             if (soldiers[i] == null) continue;
             Vector3 p = soldiers[i].transform.position;
             float offset = (i % 2 == 0) ? 0f : 0.28f;
-            p.x = Mathf.Lerp(p.x, bossLane * LaneWidth + offset, Time.deltaTime * 8f);
+            p.x = Mathf.Lerp(p.x, playerLane * LaneWidth + offset, Time.deltaTime * 8f);
             soldiers[i].transform.position = p;
         }
         if (boss.go.transform.position.z <= 1.7f)
         {
-            if (bossLane == Mathf.RoundToInt(bossAttackLane))
+            // A boss hit costs exactly one soldier only if the player is in its lane.
+            if (playerLane == Mathf.RoundToInt(bossAttackLane))
+            {
                 LoseSoldier();
+                status = "CANAVAR ÇARPMASI - 1 ASKER KAYBEDİLDİ";
+            }
             boss.go.transform.position = new Vector3(0f, 1.8f, 25f);
         }
     }
