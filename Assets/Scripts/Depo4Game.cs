@@ -1082,12 +1082,71 @@ public sealed class Depo4Game : MonoBehaviour
                 "OYUN BAŞLATILAMADI\n\n" + startupError + "\n\nUnity Console'a hata kaydedildi.", errorStyle);
             return;
         }
-        // This project currently draws its HUD with IMGUI (OnGUI), not a Canvas.
-        // Use a width-based scale and safe margins so portrait phone screens do not overlap.
+        // The opening presentation uses the live 3D scene as its backdrop.
+        // It is drawn with IMGUI so it does not require extra packages or scene objects.
         float scale = Mathf.Clamp(Screen.width / 420f, 0.78f, 1.35f);
         float margin = 12f * scale;
         float top = 10f * scale;
         float contentWidth = Screen.width - margin * 2f;
+
+        if (phase == Phase.Ready)
+        {
+            Color previousColor = GUI.color;
+            GUI.color = new Color(0.025f, 0.055f, 0.09f, 0.78f);
+            GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), GUIContent.none);
+            GUI.color = previousColor;
+
+            float panelWidth = Mathf.Min(Screen.width - 28f * scale, 390f * scale);
+            float panelHeight = 390f * scale;
+            float panelX = (Screen.width - panelWidth) * 0.5f;
+            float panelY = (Screen.height - panelHeight) * 0.5f;
+            GUI.color = new Color(0.035f, 0.075f, 0.12f, 0.94f);
+            GUI.Box(new Rect(panelX, panelY, panelWidth, panelHeight), GUIContent.none);
+            GUI.color = previousColor;
+
+            GUIStyle gameTitle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.RoundToInt(31f * scale),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
+            };
+            gameTitle.normal.textColor = new Color(0.95f, 0.98f, 1f);
+            GUIStyle subtitle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.RoundToInt(16f * scale),
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
+            };
+            subtitle.normal.textColor = new Color(0.68f, 0.85f, 0.96f);
+            GUIStyle instructions = new GUIStyle(subtitle)
+            {
+                fontSize = Mathf.RoundToInt(15f * scale),
+                normal = { textColor = Color.white }
+            };
+            GUI.Label(new Rect(panelX + 12f * scale, panelY + 38f * scale,
+                panelWidth - 24f * scale, 92f * scale), "ZOMBIE DEFENSE\nLAST STAND", gameTitle);
+            GUI.Label(new Rect(panelX + 18f * scale, panelY + 132f * scale,
+                panelWidth - 36f * scale, 42f * scale),
+                "ŞEHRİ SAVUN. TAKIMINI KORU.", subtitle);
+            GUI.Label(new Rect(panelX + 20f * scale, panelY + 190f * scale,
+                panelWidth - 40f * scale, 92f * scale),
+                "Parmağını sağa-sola sürükleyerek\nas­kerlerini yönlendir. Askerlerin otomatik ateş eder.\nAltınları ve güçlendirmeleri topla.", instructions);
+            GUIStyle startStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = Mathf.RoundToInt(21f * scale),
+                fontStyle = FontStyle.Bold
+            };
+            float startWidth = panelWidth - 48f * scale;
+            float startHeight = 62f * scale;
+            if (GUI.Button(new Rect(panelX + 24f * scale,
+                    panelY + panelHeight - 86f * scale, startWidth, startHeight),
+                    "OYUNA BAŞLA", startStyle))
+            {
+                BeginWave();
+            }
+            return;
+        }
 
         GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
         {
