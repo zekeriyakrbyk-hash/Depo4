@@ -21,6 +21,8 @@ public sealed class Depo4Game : MonoBehaviour
         public bool box;
         public bool obstacle;
         public bool multiplier;
+        public bool coinReward, weaponReward, soldierReward;
+        public int rewardValue;
         public int weaponPickupTier;
         public float speed;
         public float hitTimer;
@@ -30,13 +32,14 @@ public sealed class Depo4Game : MonoBehaviour
     private readonly List<GameObject> bullets = new List<GameObject>();
     private readonly Dictionary<GameObject, int> bulletDamage = new Dictionary<GameObject, int>();
     private int weaponTier;
+    private int coinCount, score;
     private readonly List<GameObject> soldiers = new List<GameObject>();
     private readonly List<CharacterMotion> characterMotions = new List<CharacterMotion>();
     private readonly List<Transform> roadMarkings = new List<Transform>();
     private Material roadMat, soldierMat, zombieMat, bossMat, boxMat, obstacleMat, bulletMat;
     private Material laneMat, sidewalkMat, buildingMat, windowMat, lampMat, helmetMat;
     private Material skinMat, darkMat, pantsMat, armorMat, crateEdgeMat, whiteMat;
-    private Material weaponMetalMat, weaponAccentMat, weaponGlowMat;
+    private Material weaponMetalMat, weaponAccentMat, weaponGlowMat, goldRewardMat;
     private Material buildingTrimMat, buildingFrameMat;
     private Camera cam;
     private Depo4AdMob adMob;
@@ -153,6 +156,7 @@ public sealed class Depo4Game : MonoBehaviour
         weaponMetalMat = MakeMat(new Color(0.12f, 0.16f, 0.21f));
         weaponAccentMat = MakeMat(new Color(0.08f, 0.55f, 0.72f));
         weaponGlowMat = MakeMat(new Color(0.2f, 0.92f, 1f));
+        goldRewardMat = MakeMat(new Color(1f, 0.72f, 0.08f));
     }
 
     private Material MakeMat(Color c)
@@ -627,6 +631,14 @@ public sealed class Depo4Game : MonoBehaviour
             zombiesSpawned++;
             spawnTimer = Mathf.Max(0.42f, 1.35f - wave * 0.08f);
             if (zombiesSpawned % 4 == 0) SpawnSupplyBox(Random.Range(-1, 2), zombiesSpawned % 8 == 0);
+            if (zombiesSpawned % 3 == 0)
+            {
+                int rewardLane = Random.Range(-1, 2);
+                int rewardKind = (zombiesSpawned / 3) % 3;
+                if (rewardKind == 0) SpawnCoinReward(rewardLane);
+                else if (rewardKind == 1) SpawnWeaponReward(rewardLane, Mathf.Clamp(weaponTier + 1, 1, 3));
+                else SpawnSoldierReward(rewardLane);
+            }
             if (zombiesSpawned % 5 == 0)
             {
                 int upgradeTier = wave >= 3 ? 2 : (wave >= 2 ? 1 : 1);
@@ -668,6 +680,44 @@ public sealed class Depo4Game : MonoBehaviour
                 new Vector3(0.38f, 0.18f, 0.05f), windowMat);
         ConfigureSimpleLod(box, boxMat, Vector3.one * 0.85f);
         targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
+    }
+
+    private void SpawnCoinReward(int lane)
+    {
+        GameObject reward = new GameObject("Gold coin reward");
+        reward.transform.position = new Vector3(lane * LaneWidth, 1.05f, 21f);
+        Material gold = MakeMat(new Color(1f, 0.72f, 0.08f));
+        GameObject coin = CreatePart(reward.transform, PrimitiveType.Cylinder, "Large visible gold coin",
+            Vector3.zero, new Vector3(0.72f, 0.12f, 0.72f), gold);
+        coin.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        CreatePart(reward.transform, PrimitiveType.Cylinder, "Coin center emboss",
+            new Vector3(0f, 0f, -0.07f), new Vector3(0.38f, 0.035f, 0.38f), whiteMat)
+            .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        targets.Add(new Target { go = reward, lane = lane, speed = 3.2f, coinReward = true, rewardValue = 10 });
+    }
+
+    private void SpawnWeaponReward(int lane, int tier)
+    {
+        GameObject reward = new GameObject("Weapon pickup reward");
+        reward.transform.position = new Vector3(lane * LaneWidth, 0.9f, 21f);
+        CreatePart(reward.transform, PrimitiveType.Cube, "Weapon pickup body",
+            Vector3.zero, new Vector3(0.82f, 0.24f, 0.42f), weaponMetalMat);
+        CreatePart(reward.transform, PrimitiveType.Cube, "Weapon barrel",
+            new Vector3(0f, 0.08f, 0.36f), new Vector3(0.16f, 0.14f, 0.55f), weaponAccentMat);
+        CreatePart(reward.transform, PrimitiveType.Cube, "Weapon glowing pickup marker",
+            new Vector3(0f, 0.23f, 0f), new Vector3(0.42f, 0.08f, 0.28f), weaponGlowMat);
+        targets.Add(new Target { go = reward, lane = lane, speed = 3.1f, weaponReward = true, weaponPickupTier = tier });
+    }
+
+    private void SpawnSoldierReward(int lane)
+    {
+        GameObject reward = new GameObject("Extra soldier reward");
+        reward.transform.position = new Vector3(lane * LaneWidth, 0.8f, 21f);
+        CreatePart(reward.transform, PrimitiveType.Capsule, "Mini reinforcement soldier",
+            Vector3.zero, new Vector3(0.48f, 0.58f, 0.42f), soldierMat);
+        CreatePart(reward.transform, PrimitiveType.Sphere, "Reinforcement gold marker",
+            new Vector3(0f, 0.72f, 0f), Vector3.one * 0.22f, goldRewardMat);
+        targets.Add(new Target { go = reward, lane = lane, speed = 3.1f, soldierReward = true });
     }
 
     private void SpawnObstacle(int lane, int upgradeTier)
@@ -840,18 +890,28 @@ public sealed class Depo4Game : MonoBehaviour
 
             // Only zombies actively steer toward the soldier's current lane.
             // Boxes and barriers keep their own lane so the player can dodge them.
-            if (!t.box && !t.obstacle)
+            if (!t.box && !t.obstacle && !t.coinReward && !t.weaponReward && !t.soldierReward)
             {
-                float playerX = playerLane * LaneWidth;
-                targetPosition.x = Mathf.MoveTowards(targetPosition.x, playerX, 2.8f * Time.deltaTime);
+                // Enemies home toward the actual living squad center, never toward projectiles.
+                float squadX = GetSquadCenterX();
+                targetPosition.x = Mathf.MoveTowards(targetPosition.x, squadX, 5.2f * Time.deltaTime);
                 t.lane = Mathf.RoundToInt(targetPosition.x / LaneWidth);
             }
             t.go.transform.position = targetPosition;
 
             if (targetPosition.z <= 1.1f)
             {
-                bool sameLaneCollision = Mathf.Abs(targetPosition.x - playerLane * LaneWidth) <= LaneWidth * 0.45f;
-                if (sameLaneCollision && (t.obstacle || (!t.box && t.hp < 999999)))
+                bool reward = t.coinReward || t.weaponReward || t.soldierReward;
+                bool sameLaneCollision = Mathf.Abs(targetPosition.x - GetSquadCenterX()) <= (reward ? 1.8f : 1.35f);
+                if (sameLaneCollision && reward)
+                {
+                    if (t.coinReward) { coinCount += t.rewardValue; score += t.rewardValue; status = "+" + t.rewardValue + " ALTIN"; }
+                    else if (t.weaponReward) { weaponTier = Mathf.Max(weaponTier, t.weaponPickupTier); status = "SİLAH GÜÇLENDİ! SEVİYE " + weaponTier; }
+                    else { soldierCount++; status = "EKSTRA ASKER KAZANDIN!"; }
+                    if (t.soldierReward) RefreshSoldiers();
+                    if (t.weaponReward) RefreshSoldiers();
+                }
+                else if (sameLaneCollision && (t.obstacle || (!t.box && !reward && t.hp < 999999)))
                 {
                     LoseSoldier();
                     if (!t.obstacle) zombiesDefeated++;
@@ -860,6 +920,19 @@ public sealed class Depo4Game : MonoBehaviour
                 Destroy(t.go); targets.RemoveAt(i);
             }
         }
+    }
+
+    private float GetSquadCenterX()
+    {
+        float total = 0f;
+        int count = 0;
+        for (int i = 0; i < soldiers.Count; i++)
+        {
+            if (soldiers[i] == null) continue;
+            total += soldiers[i].transform.position.x;
+            count++;
+        }
+        return count > 0 ? total / count : playerLane * LaneWidth;
     }
 
     private void FireAtTarget()
@@ -1038,7 +1111,7 @@ public sealed class Depo4Game : MonoBehaviour
         GUI.Box(new Rect(margin * 0.5f, top * 0.5f, Screen.width - margin, 92f * scale), GUIContent.none);
         GUI.Label(new Rect(margin, top, contentWidth, 38f * scale), status, titleStyle);
         GUI.Label(new Rect(margin, top + 42f * scale, contentWidth, 32f * scale),
-            "TAKIM: " + soldierCount + "    BÖLÜM: " + wave + "    ETKİSİZ: " + zombiesDefeated, infoStyle);
+            "TAKIM: " + soldierCount + "    ALTIN: " + coinCount + "    PUAN: " + score + "    BÖLÜM: " + wave, infoStyle);
 
         if (phase == Phase.Ready)
         {
