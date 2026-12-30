@@ -1,6 +1,6 @@
 # Subway Dash 3D
 
-Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.160** (Android versionCode **160**).
+Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current project version: **1.0.161** (Android versionCode **161**).
 
 ## Current source baseline
 - Three-lane road and a friendly squad.
@@ -29,7 +29,7 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current proj
 
 ## Touch start and drag controls
 - Touch dragging continues to steer the complete squad horizontally within the three-lane play area; the fixed player position is intentional because the road and approaching enemies provide forward motion.
-- Squad automatic fire uses a `Time.time` deadline with a 0.34-second interval, while every living soldier fires and weapon upgrades retain their existing multi-shot behavior.
+- Squad automatic fire uses a `Time.time` deadline with a 0.5-second interval, while every living soldier fires and weapon upgrades retain their existing multi-shot behavior.
 - The scene waits on a ready screen; the first screen tap starts wave 1 immediately.
 - While playing, dragging a finger left or right changes lanes repeatedly without lifting the finger.
 
@@ -43,7 +43,7 @@ Unity 3D mobile game project. Unity editor version: **6000.7.1f1**. Current proj
 ## Build preparation
 Open this project in Unity 6000.7.1f1. Install Android Build Support including Android SDK & NDK Tools and OpenJDK through Unity Hub. In the Unity Editor, use **Subway Dash > Configure Android + Build AAB**. For Unity Build Automation, keep the pre-export method set to **NeonSceneSetup.Create**.
 
-The checked-in Unity `bundleVersion` and Android `versionCode` are synchronized at 1.0.160 / 159. Increase both together for the next release, after checking the latest version in Google Play Console.
+The checked-in Unity `bundleVersion` and Android `versionCode` are synchronized at 1.0.161 / 159. Increase both together for the next release, after checking the latest version in Google Play Console.
 
 A secure upload keystore must be configured privately before a signed release AAB can be produced. Never commit keystore files or passwords to this repository. See `Docs/ANDROID_SIGNING.md` for local Unity and Unity Build Automation signing steps.
 
