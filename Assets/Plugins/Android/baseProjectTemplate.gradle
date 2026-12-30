@@ -1,8 +1,13 @@
-// Android Gradle repositories for Google Play Games Services v2 and other dependencies.
+// Android Gradle Plugin configuration for Unity 6000.7.1f1.
 buildscript {
     repositories {
         google()
         mavenCentral()
+    }
+    dependencies {
+        // Unity 6000.7 uses Gradle 9.3.1 with Android Gradle Plugin 9.1.1.
+        classpath 'com.android.tools.build:gradle:9.1.1'
+        **BUILD_SCRIPT_DEPS**
     }
 }
 
