@@ -1,2 +1,5 @@
+# Put the project Ruby 3.3.5 executables first in PATH.
+export PATH="$HOME/.rvm/gems/ruby-3.3.5/bin:$HOME/.rvm/gems/ruby-3.3.5@global/bin:$HOME/.rvm/rubies/ruby-3.3.5/bin:$PATH"
+
 # Silence RVM PATH mismatch warning in CI environments.
 rvm_silence_path_mismatch_check_flag=1
