@@ -46,7 +46,7 @@ public sealed class Depo4Game : MonoBehaviour
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
     private float spawnTimer, nextFireTime, wavePause, bossAttackTimer;
-    private const float FireRate = 0.34f;
+    private const float FireRate = 0.5f;
     private int bossAttackLane = 0;
     // 0=approach, 1=telegraph, 2=attack, 3=recovery
     private int bossAttackStage;
