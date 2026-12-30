@@ -130,12 +130,14 @@ public sealed class Depo4ArtDirection : MonoBehaviour
         {
             if (root == null) continue;
             string n = root.name;
-            if (n == "Friendly soldier" && root.transform.childCount > 0)
+            if (n == "Friendly soldier" && root.transform.childCount > 0 &&
+                root.transform.Find("ArtPass Tactical Harness") == null)
             {
                 RecolorCharacter(root.transform, true);
                 AddSoldierKit(root.transform);
             }
-            else if (n == "Giant friendly-style boss" && root.transform.childCount > 0)
+            else if (n == "Giant friendly-style boss" && root.transform.childCount > 0 &&
+                root.transform.Find("ArtPass Boss Chest Plate") == null)
             {
                 RecolorCharacter(root.transform, false);
                 AddBossArmor(root.transform);
