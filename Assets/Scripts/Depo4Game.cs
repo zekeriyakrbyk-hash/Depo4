@@ -45,7 +45,8 @@ public sealed class Depo4Game : MonoBehaviour
     private Depo4AdMob adMob;
     private Phase phase = Phase.Horde;
     private int wave = 1, zombiesSpawned, zombiesDefeated, soldierCount = 1, bossMaxHp, bossHp;
-    private float spawnTimer, fireTimer, wavePause, bossAttackTimer;
+    private float spawnTimer, nextFireTime, wavePause, bossAttackTimer;
+    private const float FireRate = 0.34f;
     private int bossAttackLane = 0;
     // 0=approach, 1=telegraph, 2=attack, 3=recovery
     private int bossAttackStage;
@@ -130,8 +131,12 @@ public sealed class Depo4Game : MonoBehaviour
         UpdateBullets();
         if (phase == Phase.Horde) UpdateHorde();
         else if (phase == Phase.Boss) UpdateBoss();
-        fireTimer -= Time.deltaTime;
-        if (fireTimer <= 0f) { FireAtTarget(); fireTimer = 0.34f; }
+        // Time.time-based automatic fire keeps a steady cadence independent of frame rate.
+        if (Time.time >= nextFireTime)
+        {
+            FireAtTarget();
+            nextFireTime = Time.time + FireRate;
+        }
     }
 
     private void CreateMaterials()
