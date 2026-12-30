@@ -23,6 +23,8 @@ public sealed class Depo4ArtDirection : MonoBehaviour
         new GameObject("Depo4 Procedural Art Direction").AddComponent<Depo4ArtDirection>();
     }
 
+    private float nextCharacterScan;
+
     private IEnumerator Start()
     {
         // Depo4Game builds its world in Start; wait until its generated objects exist.
@@ -32,6 +34,16 @@ public sealed class Depo4ArtDirection : MonoBehaviour
         AddCharacterDetails();
         ImproveLighting();
         Debug.Log("[Depo4] Procedural art pass applied.");
+    }
+
+    private void Update()
+    {
+        // Also dress soldiers spawned later by squad bonuses and wave transitions.
+        if (Time.unscaledTime >= nextCharacterScan)
+        {
+            AddCharacterDetails();
+            nextCharacterScan = Time.unscaledTime + 1f;
+        }
     }
 
     private Material MakeMaterial(Color color, float smoothness)
@@ -119,9 +131,45 @@ public sealed class Depo4ArtDirection : MonoBehaviour
             if (root == null) continue;
             string n = root.name;
             if (n == "Friendly soldier" && root.transform.childCount > 0)
+            {
+                RecolorCharacter(root.transform, true);
                 AddSoldierKit(root.transform);
+            }
             else if (n == "Giant friendly-style boss" && root.transform.childCount > 0)
+            {
+                RecolorCharacter(root.transform, false);
                 AddBossArmor(root.transform);
+            }
+        }
+    }
+
+
+    private void RecolorCharacter(Transform root, bool friendly)
+    {
+        Material uniform = MakeMaterial(friendly ? Olive : BossColor, 0.28f);
+        Material armor = MakeMaterial(friendly ? Armor : new Color(0.13f, 0.10f, 0.12f), 0.42f);
+        Material helmet = MakeMaterial(friendly ? new Color(0.16f, 0.22f, 0.17f) : new Color(0.16f, 0.12f, 0.13f), 0.32f);
+        Material skin = MakeMaterial(new Color(0.56f, 0.39f, 0.29f), 0.24f);
+        Material trousers = MakeMaterial(new Color(0.10f, 0.13f, 0.14f), 0.22f);
+        Material metal = MakeMaterial(Metal, 0.68f);
+
+        Renderer[] parts = root.GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer part in parts)
+        {
+            if (part == null) continue;
+            string n = part.gameObject.name.ToLowerInvariant();
+            if (n.Contains("head") || n.Contains("neck") || n.Contains("hand"))
+                part.sharedMaterial = skin;
+            else if (n.Contains("helmet") || n.Contains("hair"))
+                part.sharedMaterial = helmet;
+            else if (n.Contains("leg") || n.Contains("boot"))
+                part.sharedMaterial = trousers;
+            else if (n.Contains("rifle") || n.Contains("barrel") || n.Contains("sight") || n.Contains("grip"))
+                part.sharedMaterial = metal;
+            else if (n.Contains("armor") || n.Contains("shoulder") || n.Contains("knee") || n.Contains("chest"))
+                part.sharedMaterial = armor;
+            else if (n.Contains("torso") || n.Contains("arm"))
+                part.sharedMaterial = uniform;
         }
     }
 
