@@ -1,0 +1,2 @@
+# Silence RVM PATH mismatch warning in CI environments.
+rvm_silence_path_mismatch_check_flag=1
