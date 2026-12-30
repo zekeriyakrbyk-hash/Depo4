@@ -21,7 +21,7 @@ public sealed class Depo4Game : MonoBehaviour
         public bool box;
         public bool obstacle;
         public bool multiplier;
-        public bool coinReward, weaponReward, soldierReward;
+        public bool coinReward, weaponReward, soldierReward, soldierGate;
         public int rewardValue;
         public int weaponPickupTier;
         public float speed;
@@ -662,6 +662,8 @@ public sealed class Depo4Game : MonoBehaviour
             }
             spawnTimer = Mathf.Max(0.30f, 1.2f - wave * 0.09f);
             if (zombiesSpawned % 8 == 0) SpawnSupplyBox(Random.Range(-1, 2), zombiesSpawned % 16 == 0);
+            // Walk-through reinforcement gates add soldiers on contact.
+            if (zombiesSpawned % 6 == 0) SpawnSoldierGate(Random.Range(-1, 2), zombiesSpawned % 12 == 0 ? 5 : 2);
             if (zombiesSpawned % 6 == 0)
             {
                 int rewardLane = Random.Range(-1, 2);
@@ -709,6 +711,19 @@ public sealed class Depo4Game : MonoBehaviour
                 new Vector3(0.38f, 0.18f, 0.05f), windowMat);
         ConfigureSimpleLod(box, boxMat, Vector3.one * 0.85f);
         targets.Add(new Target { go = box, hp = 5, lane = lane, speed = 2.8f, box = true, multiplier = doubleBonus });
+    }
+
+    private void SpawnSoldierGate(int lane, int bonus)
+    {
+        GameObject gate = new GameObject("Soldier reinforcement gate +" + bonus);
+        gate.transform.position = new Vector3(lane * LaneWidth, 0f, 23f);
+        Material gateMaterial = MakeMat(new Color(0.12f, 0.72f, 0.48f));
+        Material signMaterial = MakeMat(new Color(0.035f, 0.18f, 0.15f));
+        CreatePart(gate.transform, PrimitiveType.Cube, "Left gate post", new Vector3(-1.05f, 1.05f, 0f), new Vector3(0.18f, 2.1f, 0.18f), gateMaterial);
+        CreatePart(gate.transform, PrimitiveType.Cube, "Right gate post", new Vector3(1.05f, 1.05f, 0f), new Vector3(0.18f, 2.1f, 0.18f), gateMaterial);
+        CreatePart(gate.transform, PrimitiveType.Cube, "Gate top beam", new Vector3(0f, 2.08f, 0f), new Vector3(2.25f, 0.18f, 0.18f), gateMaterial);
+        CreatePart(gate.transform, PrimitiveType.Cube, "Gate bonus sign", new Vector3(0f, 1.55f, -0.02f), new Vector3(0.92f, 0.48f, 0.12f), signMaterial);
+        targets.Add(new Target { go = gate, hp = 1, lane = lane, speed = 4.2f, soldierGate = true, rewardValue = bonus });
     }
 
     private void SpawnCoinReward(int lane)
@@ -981,14 +996,15 @@ public sealed class Depo4Game : MonoBehaviour
 
             if (targetPosition.z <= 1.1f)
             {
-                bool reward = t.coinReward || t.weaponReward || t.soldierReward;
+                bool reward = t.coinReward || t.weaponReward || t.soldierReward || t.soldierGate;
                 bool sameLaneCollision = Mathf.Abs(targetPosition.x - GetSquadCenterX()) <= (reward ? 1.8f : 1.35f);
                 if (sameLaneCollision && reward)
                 {
                     if (t.coinReward) { coinCount += t.rewardValue; score += t.rewardValue; status = "+" + t.rewardValue + " ALTIN"; }
                     else if (t.weaponReward) { weaponTier = Mathf.Max(weaponTier, t.weaponPickupTier); status = "SİLAH GÜÇLENDİ! SEVİYE " + weaponTier; }
+                    else if (t.soldierGate) { soldierCount += t.rewardValue; status = "TAKVİYE KAPISI: +" + t.rewardValue + " ASKER"; }
                     else { soldierCount++; status = "EKSTRA ASKER KAZANDIN!"; }
-                    if (t.soldierReward) RefreshSoldiers();
+                    if (t.soldierReward || t.soldierGate) RefreshSoldiers();
                     if (t.weaponReward) RefreshSoldiers();
                 }
                 else if (sameLaneCollision && (t.obstacle || (!t.box && !reward && t.hp < 999999)))
