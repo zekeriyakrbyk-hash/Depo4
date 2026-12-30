@@ -27,6 +27,10 @@ android {
         versionName '**VERSIONNAME**'
     }
 
+    androidResources {
+        noCompress = **BUILTIN_NOCOMPRESS** + unityStreamingAssets.tokenize(', ')
+    }
+
     lint {
         abortOnError false
     }
