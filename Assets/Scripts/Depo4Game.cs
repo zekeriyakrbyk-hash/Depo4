@@ -55,6 +55,8 @@ public sealed class Depo4Game : MonoBehaviour
     private Vector2 dragStart;
     private bool dragging;
     private int playerLane;
+    private float playerTargetX;
+    private const float DragWorldWidth = LaneWidth * 2f;
     private string startupError;
     private readonly Dictionary<GameObject, Transform> bulletTargets = new Dictionary<GameObject, Transform>();
     private string status = "BAŞLAMAK İÇİN EKRANA DOKUN";
@@ -74,6 +76,8 @@ public sealed class Depo4Game : MonoBehaviour
             // A paused global time scale would freeze every spawn and movement timer.
             // Force gameplay back to a running state when the scene boots.
             Time.timeScale = 1f;
+            playerLane = 0;
+            playerTargetX = 0f;
             Screen.orientation = ScreenOrientation.Portrait;
             Screen.autorotateToPortrait = true;
             Screen.autorotateToPortraitUpsideDown = false;
@@ -914,30 +918,37 @@ public sealed class Depo4Game : MonoBehaviour
 
     private void ApplyDragMovement(Vector2 pointerPosition)
     {
-        float threshold = Mathf.Max(36f, Screen.width * 0.16f);
+        // Finger movement is converted to world-space movement. The full screen
+        // width maps to the complete playable horizontal range.
         float dx = pointerPosition.x - dragStart.x;
-        while (Mathf.Abs(dx) >= threshold)
-        {
-            int direction = dx > 0f ? 1 : -1;
-            ChangeLane(direction);
-            dragStart.x += direction * threshold;
-            dx = pointerPosition.x - dragStart.x;
-        }
+        float screenWidth = Mathf.Max(1f, Screen.width);
+        playerTargetX = Mathf.Clamp(
+            playerTargetX + dx * (DragWorldWidth / screenWidth),
+            -LaneWidth, LaneWidth);
+
+        // Keep lane-based boss attack logic synchronized with the squad's position.
+        playerLane = Mathf.Clamp(Mathf.RoundToInt(playerTargetX / LaneWidth), -1, 1);
+        dragStart = pointerPosition;
     }
 
     private void ChangeLane(int direction)
     {
         playerLane = Mathf.Clamp(playerLane + direction, -1, 1);
+        playerTargetX = playerLane * LaneWidth;
     }
 
     private void UpdateSquadMovement()
     {
+        // Move the whole living squad smoothly; no Rigidbody is required because
+        // these soldiers are runtime-generated characters, not physics vehicles.
+        float follow = 1f - Mathf.Exp(-12f * Time.deltaTime);
         for (int i = 0; i < soldiers.Count; i++)
         {
             if (soldiers[i] == null) continue;
             Vector3 p = soldiers[i].transform.position;
             float offset = ((i % 5) - 2) * 0.58f;
-            p.x = Mathf.Lerp(p.x, playerLane * LaneWidth + offset, Time.deltaTime * 10f);
+            float formationX = Mathf.Clamp(playerTargetX + offset, -4.5f, 4.5f);
+            p.x = Mathf.Lerp(p.x, formationX, follow);
             soldiers[i].transform.position = p;
         }
     }
