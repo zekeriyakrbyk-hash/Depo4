@@ -8,7 +8,8 @@ dependencies {
 }
 
 android {
-    namespace "**NAMESPACE**"
+    // Keep the Unity library namespace distinct from the launcher application namespace.
+    namespace "com.neonsprint.threed.unitylibrary"
     ndkPath "**NDKPATH**"
 
     compileSdk **APIVERSION**
