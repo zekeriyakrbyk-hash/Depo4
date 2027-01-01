@@ -73,14 +73,55 @@ public sealed class SubwayDashAdIdManifestPostprocessor : IPostGenerateGradleAnd
 
     public int callbackOrder { get { return 0; } }
 
+    private static string FindLauncherManifest(string callbackPath)
+    {
+        if (string.IsNullOrEmpty(callbackPath))
+            return null;
+
+        DirectoryInfo current;
+        try
+        {
+            current = new DirectoryInfo(Path.GetFullPath(callbackPath));
+        }
+        catch
+        {
+            return null;
+        }
+
+        // Unity may pass the Gradle project root or the unityLibrary module folder.
+        // Walk upward so both callback path layouts resolve to the same launcher manifest.
+        for (int depth = 0; current != null && depth < 5; depth++)
+        {
+            string rootManifest = Path.Combine(
+                current.FullName, "launcher", "src", "main", "AndroidManifest.xml");
+            if (File.Exists(rootManifest))
+                return rootManifest;
+
+            // Also support callbacks that point directly at the launcher module.
+            if (string.Equals(current.Name, "launcher", System.StringComparison.OrdinalIgnoreCase))
+            {
+                string moduleManifest = Path.Combine(
+                    current.FullName, "src", "main", "AndroidManifest.xml");
+                if (File.Exists(moduleManifest))
+                    return moduleManifest;
+            }
+
+            current = current.Parent;
+        }
+
+        return null;
+    }
+
     public void OnPostGenerateGradleAndroidProject(string path)
     {
-        string manifestPath = Path.Combine(path, "launcher/src/main/AndroidManifest.xml");
-        if (!File.Exists(manifestPath))
+        string manifestPath = FindLauncherManifest(path);
+        if (string.IsNullOrEmpty(manifestPath))
         {
-            Debug.LogError("[Subway Dash 3D] Generated launcher manifest not found: " + manifestPath);
+            Debug.LogError("[Subway Dash 3D] Generated launcher manifest not found. Callback path: " + path);
             return;
         }
+
+        Debug.Log("[Subway Dash 3D] Editing generated launcher manifest: " + manifestPath);
 
         XmlDocument document = new XmlDocument();
         document.Load(manifestPath);
